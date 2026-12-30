@@ -1,0 +1,21 @@
+# atif-meta
+
+> Zero-oracle metamorphic testing CLI for ATIF v2.0 AI agent trajectories. Zero runtime dependencies, zero LLM judges, MIT licensed.
+
+## Docs & Links
+- [README](README.md): Quickstart, 9 metamorphic relations, architecture diagram, GitHub Action setup.
+- [AGENTS.md](AGENTS.md): Concise instructions for AI coding agents running `atif-meta` automatically.
+- [SKILL.md](SKILL.md): Drop-in skill file for Claude Code, Codex, OpenCode, and Antigravity.
+- [Examples](examples/): Sample ATIF v2.0 `.atif.jsonl` pass/fail trajectories and `suite.json` manifest.
+- [GitHub Action](.github/workflows/atif-meta-ci.yml): Ready-to-copy CI regression gate.
+
+## Ecosystem Position
+- `atif`: core ATIF v2.0 schema & Pydantic models
+- `atif-make`: convert raw agent logs (Claude Code, Codex, Cursor, Copilot) to ATIF
+- `atif-scan`: single-trajectory behavioral checks
+- `atif-meta`: pair-wise / multi-run metamorphic testing across ATIF v2.0 trajectories
+
+## Key Commands
+- `uvx atif-meta check source.atif.jsonl followup.atif.jsonl --arg-key order_id`
+- `uvx atif-meta suite suite.json --format markdown`
+- `uvx atif-meta mutate "Your prompt" --json`

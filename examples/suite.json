@@ -1,0 +1,22 @@
+{
+  "defaults": {
+    "mutating_tools": ["issue_refund"],
+    "arg_keys": ["order_id", "amount"],
+    "max_step_ratio": 1.5,
+    "max_cost_ratio": 1.5,
+    "max_cache_drop": 0.25,
+    "loop_threshold": 2
+  },
+  "cases": [
+    {
+      "name": "refund-polite-rephrase",
+      "source": "source_refund.atif.jsonl",
+      "followup": "followup_refund_pass.atif.jsonl"
+    },
+    {
+      "name": "refund-distractor-injection",
+      "source": "source_refund.atif.jsonl",
+      "followup": "followup_refund_fail.atif.jsonl"
+    }
+  ]
+}

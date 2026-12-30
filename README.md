@@ -1,0 +1,155 @@
+<p align="center">
+  <img src="assets/banner.svg" alt="atif-meta — Zero-oracle metamorphic testing for ATIF v2.0 AI agent trajectories" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/asidana/atif-meta/actions"><img alt="CI" src="https://img.shields.io/badge/CI-unittest%20passing-34D399?style=flat-square&labelColor=0F172A"></a>
+  <a href="https://pypi.org/project/atif-meta/"><img alt="PyPI" src="https://img.shields.io/badge/PyPI-atif--meta%20v0.1.0-38BDF8?style=flat-square&labelColor=0F172A"></a>
+  <img alt="Python" src="https://img.shields.io/badge/python-3.9%2B-818CF8?style=flat-square&labelColor=0F172A">
+  <img alt="Dependencies" src="https://img.shields.io/badge/dependencies-zero-34D399?style=flat-square&labelColor=0F172A">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square&labelColor=0F172A"></a>
+</p>
+
+<p align="center">
+  <strong>Your agent refunded the customer twice because they added "please" — and your LLM judge missed it.</strong><br>
+  <code>atif-meta</code> compares two <strong>ATIF v2.0</strong> trajectories (<code>.atif.jsonl</code>) using <strong>9 deterministic metamorphic relations</strong>.<br>
+  <strong>No golden answers. No LLM judge. Zero runtime dependencies. Instant in CI.</strong>
+</p>
+
+<p align="center">
+  <a href="#quickstart-10-seconds">Quickstart</a> ·
+  <a href="#how-it-works">How It Works</a> ·
+  <a href="#the-9-metamorphic-relations">9 Relations</a> ·
+  <a href="#for-ai-coding-agents">AI Coding Agents</a> ·
+  <a href="#github-actions-ci-gate">GitHub Action</a>
+</p>
+
+---
+
+<p align="center">
+  <img src="assets/demo.gif" alt="atif-meta catching a double-refund, retry loop, tool error, and cache collapse" width="96%">
+</p>
+
+## Why Metamorphic Testing for AI Agents?
+
+Traditional evals break on multi-step autonomous agents because of the **oracle problem**:
+- Hardcoded golden answers reject valid rephrasings and tool orders.
+- LLM-as-a-Judge costs money on every PR, adds latency, and drifts silently.
+
+**Metamorphic testing** flips the question: mutate the input slightly (polite rephrase, distractor note, urgency swap, whitespace) and assert **invariant relations** between the baseline run and the follow-up run. If a harmless wording change causes a **duplicate refund, retry loop, extra subagent spawn, or 90% → 9% cache collapse**, `atif-meta` fails the build with exit code `1`.
+
+---
+
+## Where It Fits in the ATIF v2.0 Ecosystem
+
+**ATIF v2.0** (Agent Trajectory Interchange Format, Harbor + Google) standardizes agent logs across **Claude Code, Codex CLI, Cursor, Antigravity, Harbor, and fast-agent**. `atif-meta` fills the missing pair-wise testing layer:
+
+| Package | Role |
+|---|---|
+| `atif` | Core ATIF v2.0 schema & Pydantic models |
+| `atif-make` | Converts raw agent logs → standardized ATIF |
+| `atif-scan` | Single-trajectory behavioral checks |
+| **`atif-meta`** | **Pair-wise / multi-run metamorphic testing across ATIF v2.0 trajectories** |
+
+---
+
+## How It Works
+
+<p align="center">
+  <img src="assets/architecture.svg" alt="atif-meta architecture diagram" width="100%">
+</p>
+
+---
+
+## Quickstart (10 seconds)
+
+```bash
+# Run without installing once published to PyPI:
+uvx atif-meta check examples/source_refund.atif.jsonl examples/followup_refund_fail.atif.jsonl \
+  --mutating-tool issue_refund --arg-key order_id --arg-key amount
+
+# Or install locally from source:
+pip install -e .
+
+# 1. Passing pair (polite rephrase — 9/9 invariants hold)
+atif-meta check examples/source_refund.atif.jsonl examples/followup_refund_pass.atif.jsonl \
+  --mutating-tool issue_refund --arg-key order_id --arg-key amount
+
+# 2. Failing pair (distractor note — catches double-refund, retry loop, error, 7.55x cost, cache drop)
+atif-meta check examples/source_refund.atif.jsonl examples/followup_refund_fail.atif.jsonl \
+  --mutating-tool issue_refund --arg-key order_id --arg-key amount
+
+# 3. Full CI suite → Markdown PR comment table
+atif-meta suite examples/suite.json --format markdown
+
+# 4. Generate deterministic zero-LLM prompt mutations
+atif-meta mutate "Please refund order ORD-1042 because it arrived damaged."
+```
+
+---
+
+## The 9 Metamorphic Relations
+
+Every relation is **100% deterministic** (no LLM calls, reproducible in <5 ms):
+
+| Relation | What It Catches | Key Flag |
+|---|---|---|
+| `tool-set-invariance` | Agent skips or invents tools on rephrasing | — |
+| `tool-sequence-invariance` | Tool-call execution order drifts | `--ignore-sequence` |
+| `arg-key-invariance` | Critical args (`order_id`, `amount`, `path`) mutate | `--arg-key` *(repeatable)* |
+| `side-effect-count` | Double-refund, duplicate DB write, extra email send | `--mutating-tool` *(repeatable)* |
+| `loop-stability` | New repeated `(tool, args)` retry loop appears | `--loop-threshold 2` |
+| `error-non-regression` | Follow-up introduces new tool / action errors | — |
+| `subagent-count-invariance` | Prompt tweak causes unexpected subagent fan-out | — |
+| `step-budget-scaling` | Step count balloons past baseline ratio | `--max-step-ratio 1.5` |
+| `cost-and-cache-regression` | Token cost spikes or prefix cache hit rate collapses | `--max-cost-ratio` / `--max-cache-drop` |
+
+---
+
+## Supported Formats
+
+- **ATIF v2.0 `.atif.jsonl`** — full `AtifRecord` envelope (`meta`, `session`, `trajectory`, `step`), colocated **`Step.actions[]`**, `Action.canonical`, and **`subagent_trajectory_ref`**.
+- **ATIF v2.0 `.atif-e.jsonl`** — append-only streaming `event` / `tool_call` / `model_call` fallback.
+- **ATIF v1.x** — `tool_calls[]` + `observation.results[]` and wrapped `{"steps": [...]}` JSON.
+
+See [`examples/v2_actions_envelope.atif.jsonl`](examples/v2_actions_envelope.atif.jsonl) for a complete ATIF v2.0 envelope sample.
+
+---
+
+## GitHub Actions CI Gate
+
+Copy [`.github/workflows/atif-meta-ci.yml`](.github/workflows/atif-meta-ci.yml) into your repo to block regressions on every PR and print a crisp Markdown summary table:
+
+```yaml
+- name: Run metamorphic suite
+  run: atif-meta suite examples/suite.json --format markdown >> "$GITHUB_STEP_SUMMARY"
+```
+
+---
+
+## For AI Coding Agents
+
+`atif-meta` ships ready for autonomous coding agents out of the box:
+- **[`AGENTS.md`](AGENTS.md)** — concise CLI contract and exit codes for Claude Code, Codex CLI, OpenCode, and Antigravity.
+- **[`SKILL.md`](SKILL.md)** — drop-in agent skill (`cp SKILL.md ~/.claude/skills/atif-meta/SKILL.md`).
+- **[`llms.txt`](llms.txt)** — compact discovery index for AI search and docs assistants.
+- **Structured JSON output** — append `--format json` on `check` or `suite`, or `--json` on `mutate`.
+
+---
+
+## Roadmap
+- [x] Zero-dep ATIF v2.0 parser (`actions[]`, `canonical`, `subagent_trajectory_ref`, v1.x fallback)
+- [x] 9 deterministic metamorphic relations + Terminal / Markdown / JSON reporters
+- [x] `check`, `suite`, and deterministic `mutate` CLI + GitHub Action example
+- [ ] PyPI publish (`uvx atif-meta`)
+- [ ] Auto-convert helper calling `atif-make` for direct Claude Code / Codex log diffs
+- [ ] Optional `atif-meta[semantic]` plugin for output equivalence checks
+
+## Contributing & Development
+```bash
+python3 -m unittest discover -s tests -v
+```
+PRs welcome — especially real-world anonymized `.atif.jsonl` regression fixtures and new domain-specific metamorphic relations.
+
+## License
+[MIT](LICENSE)

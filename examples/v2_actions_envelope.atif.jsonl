@@ -1,0 +1,6 @@
+{"type": "meta", "meta": {"schema_version": "ATIF-v2.0", "document_type": "trajectories", "create_time": "2026-12-30T10:00:00Z"}}
+{"type": "session", "session_id": "sess-v2-demo", "session": {"start_time": "2026-12-30T10:00:00Z"}}
+{"type": "trajectory", "trajectory_id": "traj-main", "agent": {"name": "codex-cli", "version": "1.0"}}
+{"type": "step", "trajectory_id": "traj-main", "step": {"step_id": 1, "source": "user", "message": "Fix the off-by-one bug in billing.py and run unit tests."}}
+{"type": "step", "trajectory_id": "traj-main", "step": {"step_id": 2, "source": "agent", "model_name": "gpt-5", "actions": [{"action_id": "a1", "function_name": "bash", "canonical": {"name": "shell_command"}, "arguments": {"cmd": "pytest tests/test_billing.py"}, "status": "ok"}], "metrics": {"prompt_tokens": 3000, "completion_tokens": 80, "cached_tokens": 2700, "cost_usd": 0.003}}}
+{"type": "step", "trajectory_id": "traj-main", "step": {"step_id": 3, "source": "agent", "model_name": "gpt-5", "actions": [{"action_id": "a2", "function_name": "apply_patch", "arguments": {"path": "billing.py"}, "status": "ok"}], "metrics": {"prompt_tokens": 3200, "completion_tokens": 110, "cached_tokens": 2900, "cost_usd": 0.0035}}}

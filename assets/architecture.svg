@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 300" width="1120" height="300" role="img" aria-label="atif-meta architecture">
+  <defs>
+    <linearGradient id="bg2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1120"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+    </marker>
+    <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34D399"/>
+    </marker>
+    <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#F87171"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="300" rx="16" fill="url(#bg2)" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Column 1: Prompts -->
+  <rect x="28" y="42" width="198" height="86" rx="12" fill="#1E293B" stroke="#38BDF8" stroke-width="1.5"/>
+  <text x="127" y="75" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#7DD3FC">SOURCE PROMPT</text>
+  <text x="127" y="102" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="#CBD5E1">"Refund ORD-1042"</text>
+
+  <rect x="28" y="172" width="198" height="86" rx="12" fill="#1E293B" stroke="#A78BFA" stroke-width="1.5"/>
+  <text x="127" y="202" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#C4B5FD">MUTATED PROMPT</text>
+  <text x="127" y="224" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11.5" fill="#CBD5E1">atif-meta mutate</text>
+  <text x="127" y="242" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#94A3B8">polite · distractor · urgent</text>
+
+  <!-- Arrows to trajectories -->
+  <line x1="226" y1="85" x2="292" y2="85" stroke="#64748B" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="226" y1="215" x2="292" y2="215" stroke="#64748B" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="259" y="72" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#94A3B8">agent</text>
+  <text x="259" y="202" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#94A3B8">agent</text>
+
+  <!-- Column 2: ATIF v2.0 files -->
+  <rect x="300" y="42" width="212" height="86" rx="12" fill="#0F172A" stroke="#334155" stroke-width="1.5"/>
+  <text x="406" y="74" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13.5" font-weight="700" fill="#F8FAFC">source.atif.jsonl</text>
+  <text x="406" y="98" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" fill="#94A3B8">actions[] · tool_calls[]</text>
+  <text x="406" y="114" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#64748B">metrics · subagent refs</text>
+
+  <rect x="300" y="172" width="212" height="86" rx="12" fill="#0F172A" stroke="#334155" stroke-width="1.5"/>
+  <text x="406" y="204" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13.5" font-weight="700" fill="#F8FAFC">followup.atif.jsonl</text>
+  <text x="406" y="228" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" fill="#94A3B8">ATIF v2.0 · v1.x · .atif-e</text>
+  <text x="406" y="244" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#64748B">Claude · Codex · Harbor</text>
+
+  <!-- Arrows into atif-meta engine -->
+  <path d="M 512 85 L 570 132" stroke="#64748B" stroke-width="2" marker-end="url(#arr)"/>
+  <path d="M 512 215 L 570 168" stroke="#64748B" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Column 3: atif-meta Engine -->
+  <rect x="578" y="38" width="256" height="224" rx="16" fill="#172554" fill-opacity="0.45" stroke="#60A5FA" stroke-width="2"/>
+  <text x="706" y="70" text-anchor="middle" font-family="ui-monospace, monospace" font-size="18" font-weight="800" fill="#F8FAFC">atif-meta check</text>
+  <text x="706" y="92" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" fill="#93C5FD">9 Zero-LLM Metamorphic Relations</text>
+  <g transform="translate(598, 108)" font-family="ui-monospace, monospace" font-size="11" fill="#E2E8F0">
+    <text x="0" y="16">• tool-set &amp; sequence invariance</text>
+    <text x="0" y="36">• critical arg-key invariance</text>
+    <text x="0" y="56">• mutating side-effect count</text>
+    <text x="0" y="76">• (tool, args) loop stability</text>
+    <text x="0" y="96">• error non-regression</text>
+    <text x="0" y="116">• subagent fan-out guard</text>
+    <text x="0" y="136">• step · cost · cache budget</text>
+  </g>
+
+  <!-- Outputs -->
+  <path d="M 834 112 L 892 84" stroke="#34D399" stroke-width="2.2" marker-end="url(#arrG)"/>
+  <path d="M 834 188 L 892 216" stroke="#F87171" stroke-width="2.2" marker-end="url(#arrR)"/>
+
+  <rect x="900" y="42" width="192" height="86" rx="12" fill="#064E3B" fill-opacity="0.4" stroke="#34D399" stroke-width="1.5"/>
+  <text x="996" y="76" text-anchor="middle" font-family="ui-monospace, monospace" font-size="15" font-weight="800" fill="#6EE7B7">EXIT 0 · PASS</text>
+  <text x="996" y="100" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" fill="#D1FAE5">Terminal · JSON · PR table</text>
+
+  <rect x="900" y="172" width="192" height="86" rx="12" fill="#7F1D1D" fill-opacity="0.4" stroke="#F87171" stroke-width="1.5"/>
+  <text x="996" y="206" text-anchor="middle" font-family="ui-monospace, monospace" font-size="15" font-weight="800" fill="#FCA5A5">EXIT 1 · CATCH</text>
+  <text x="996" y="229" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" fill="#FEE2E2">double-refund · loop · cache</text>
+</svg>

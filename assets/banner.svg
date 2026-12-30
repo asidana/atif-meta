@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="atif-meta banner">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1120"/>
+      <stop offset="55%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#111C34"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="18%" cy="28%" r="42%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="85%" cy="75%" r="40%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#94A3B8" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="320" rx="20" fill="url(#bg)"/>
+  <rect width="1200" height="320" rx="20" fill="url(#grid)"/>
+  <rect width="1200" height="320" rx="20" fill="url(#glow1)"/>
+  <rect width="1200" height="320" rx="20" fill="url(#glow2)"/>
+  <rect x="1" y="1" width="1198" height="318" rx="19" fill="none" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Left geometric dual-trajectory mark -->
+  <g transform="translate(88, 92)">
+    <rect x="0" y="0" width="136" height="136" rx="28" fill="#0F172A" stroke="url(#accent)" stroke-width="3"/>
+    <!-- Baseline trajectory -->
+    <path d="M 28 46 C 52 46, 56 46, 68 68 C 80 90, 84 46, 108 46" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="round"/>
+    <!-- Follow-up mutated trajectory -->
+    <path d="M 28 90 C 52 90, 56 90, 68 68 C 80 46, 84 90, 108 90" fill="none" stroke="#34D399" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="28" cy="46" r="7" fill="#38BDF8"/>
+    <circle cx="28" cy="90" r="7" fill="#34D399"/>
+    <circle cx="68" cy="68" r="9" fill="#0F172A" stroke="#F8FAFC" stroke-width="4"/>
+    <circle cx="108" cy="46" r="7" fill="#38BDF8"/>
+    <circle cx="108" cy="90" r="7" fill="#34D399"/>
+  </g>
+
+  <!-- Title & tagline -->
+  <text x="268" y="148" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="78" font-weight="800" fill="#F8FAFC" letter-spacing="-2">atif<tspan fill="url(#accent)">-meta</tspan></text>
+  <text x="270" y="198" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="25" font-weight="500" fill="#CBD5E1">Zero-oracle metamorphic testing for <tspan fill="#F8FAFC" font-weight="700">ATIF v2.0</tspan> AI agent trajectories.</text>
+
+  <!-- Feature pills -->
+  <g transform="translate(270, 226)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" font-size="15" font-weight="600">
+    <rect x="0" y="0" width="150" height="36" rx="18" fill="#1E293B" stroke="#38BDF8" stroke-opacity="0.5"/>
+    <text x="75" y="23" text-anchor="middle" fill="#7DD3FC">0 runtime deps</text>
+
+    <rect x="166" y="0" width="164" height="36" rx="18" fill="#1E293B" stroke="#818CF8" stroke-opacity="0.5"/>
+    <text x="248" y="23" text-anchor="middle" fill="#C7D2FE">no LLM judge</text>
+
+    <rect x="346" y="0" width="174" height="36" rx="18" fill="#1E293B" stroke="#34D399" stroke-opacity="0.5"/>
+    <text x="433" y="23" text-anchor="middle" fill="#6EE7B7">9 deterministic MRs</text>
+
+    <rect x="536" y="0" width="164" height="36" rx="18" fill="#1E293B" stroke="#F59E0B" stroke-opacity="0.5"/>
+    <text x="618" y="23" text-anchor="middle" fill="#FDE68A">PyPI · GH Action</text>
+  </g>
+</svg>
