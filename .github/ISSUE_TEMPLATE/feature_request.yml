@@ -1,0 +1,25 @@
+name: Feature Request
+description: Propose a new metamorphic relation, exporter format, or CLI improvement.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or regression class
+      description: What silent AI agent regression should this catch or make easier to test?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the CLI flag, relation behavior, or converter mapping.
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Core design check
+      options:
+        - label: Can be implemented deterministically without LLM calls in the core gate
+        - label: Keeps core runtime dependencies at zero (stdlib only)

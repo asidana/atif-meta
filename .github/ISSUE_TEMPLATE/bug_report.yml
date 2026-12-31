@@ -1,0 +1,37 @@
+name: Bug Report
+description: Report a parsing bug, false alarm, or unexpected exit code in atif-meta.
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: atif-meta version
+      placeholder: "e.g. 0.3.0 (from `atif-meta --version`)"
+    validations:
+      required: true
+  - type: dropdown
+    id: format
+    attributes:
+      label: Input trajectory format
+      options:
+        - ATIF-v2.0 (.atif.jsonl)
+        - ATIF-v2.0 streaming (.atif-e.jsonl)
+        - ATIF-v1.x (e.g. ATIF-v1.7 NeMo Relay / ATIF-v1.8)
+        - OpenInference / OTLP JSON (convert openinference)
+        - CX Agent Studio / GECX BigQuery export (convert gecx)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the expected vs actual behavior, CLI command, and exit code.
+    validations:
+      required: true
+  - type: textarea
+    id: snippet
+    attributes:
+      label: Minimal anonymized trajectory snippet
+      description: Please strip all secrets, API keys, PII, and customer content before posting.
+      render: json
