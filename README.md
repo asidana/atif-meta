@@ -118,22 +118,35 @@ See [`examples/v2_actions_envelope.atif.jsonl`](examples/v2_actions_envelope.ati
 
 ## GitHub Actions CI Gate
 
-Copy [`.github/workflows/atif-meta-ci.yml`](.github/workflows/atif-meta-ci.yml) into your repo to block regressions on every PR and print a crisp Markdown summary table:
+- **Step summary:** [`.github/workflows/atif-meta-ci.yml`](.github/workflows/atif-meta-ci.yml)
+- **Sticky PR comment on pull requests:** [`examples/pr-comment-workflow.yml`](examples/pr-comment-workflow.yml) (runs `uvx atif-meta@0.1.0 suite evals/suite.json --format markdown` and updates a single PR comment table):
 
 ```yaml
 - name: Run metamorphic suite
-  run: atif-meta suite examples/suite.json --format markdown >> "$GITHUB_STEP_SUMMARY"
+  run: uvx atif-meta@0.1.0 suite evals/suite.json --format markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
 ---
 
-## For AI Coding Agents
+## For AI Coding Agents (Auto-Discovery)
 
-`atif-meta` ships ready for autonomous coding agents out of the box:
-- **[`AGENTS.md`](AGENTS.md)** — concise CLI contract and exit codes for Claude Code, Codex CLI, OpenCode, and Antigravity.
-- **[`SKILL.md`](SKILL.md)** — drop-in agent skill (`cp SKILL.md ~/.claude/skills/atif-meta/SKILL.md`).
-- **[`llms.txt`](llms.txt)** — compact discovery index for AI search and docs assistants.
-- **Structured JSON output** — append `--format json` on `check` or `suite`, or `--json` on `mutate`.
+Install the skill directly so **Claude Code**, **Codex**, **OpenCode**, or **Antigravity** automatically run `atif-meta` after you edit an agent's prompt, model, or tools:
+
+- **Claude Code (Plugin Marketplace):**
+  ```text
+  /plugin marketplace add asidana/atif-meta
+  /plugin install atif-meta@atif-meta
+  ```
+- **Codex CLI (repo-level or personal `$HOME/.agents/skills`):**
+  ```bash
+  mkdir -p .agents/skills/atif-meta && curl -sSL https://raw.githubusercontent.com/asidana/atif-meta/main/skills/atif-meta/SKILL.md -o .agents/skills/atif-meta/SKILL.md
+  ```
+- **Skills CLI (Claude / Codex / Antigravity / Cursor):**
+  ```bash
+  npx skills add asidana/atif-meta
+  ```
+
+Also included: [`AGENTS.md`](AGENTS.md), [`llms.txt`](llms.txt), [`SECURITY.md`](SECURITY.md), and structured JSON output (`--format json`).
 
 ---
 

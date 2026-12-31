@@ -1,0 +1,14 @@
+{
+  "name": "atif-meta",
+  "owner": {
+    "name": "Ashutosh Sidana",
+    "email": "sidana.ashutosh@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "atif-meta",
+      "source": "./",
+      "description": "Zero-oracle metamorphic testing skill for ATIF v2.0 & v1.8 AI agent trajectories."
+    }
+  ]
+}

@@ -5,7 +5,9 @@
 ## Docs & Links
 - [README](README.md): Quickstart, 9 metamorphic relations, architecture diagram, GitHub Action setup.
 - [AGENTS.md](AGENTS.md): Concise instructions for AI coding agents running `atif-meta` automatically.
-- [SKILL.md](SKILL.md): Drop-in skill file for Claude Code, Codex, OpenCode, and Antigravity.
+- [SKILL.md](skills/atif-meta/SKILL.md): Agent skill (Claude Code plugin via `.claude-plugin/`, Codex `.agents/skills`, `npx skills add asidana/atif-meta`).
+- [SECURITY.md](SECURITY.md): Offline read-only guarantees and untrusted trajectory threat model.
+- [PR Comment Action](examples/pr-comment-workflow.yml): GitHub Action posting sticky metamorphic regression tables on PRs.
 - [Examples](examples/): Sample ATIF v2.0 `.atif.jsonl` pass/fail trajectories and `suite.json` manifest.
 - [GitHub Action](.github/workflows/atif-meta-ci.yml): Ready-to-copy CI regression gate.
 

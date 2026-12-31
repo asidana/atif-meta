@@ -1,0 +1,12 @@
+{
+  "name": "atif-meta",
+  "version": "0.1.0",
+  "description": "Zero-oracle metamorphic testing for ATIF v2.0 & v1.8 AI agent trajectories — catch duplicate side effects, retry loops, subagent fan-out, and cache collapse without an LLM judge.",
+  "author": {
+    "name": "Ashutosh Sidana",
+    "email": "sidana.ashutosh@gmail.com"
+  },
+  "repository": "https://github.com/asidana/atif-meta",
+  "license": "MIT",
+  "skills": "./skills/"
+}
