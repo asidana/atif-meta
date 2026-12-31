@@ -14,6 +14,7 @@ class RelationResult:
     passed: bool
     message: str
     details: dict[str, Any] = field(default_factory=dict)
+    severity: str = "fail"  # "fail" | "warn"
 
 
 @dataclass
@@ -25,6 +26,32 @@ class Policy:
     max_cache_drop: float = 0.25
     loop_threshold: int = 2
     check_sequence: bool = True
+    strict_sequence: bool = False
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "Policy":
+        return cls(
+            mutating_tools=list(data.get("mutating_tools", [])),
+            arg_keys=list(data.get("arg_keys", [])),
+            max_step_ratio=float(data.get("max_step_ratio", 1.5)),
+            max_cost_ratio=float(data.get("max_cost_ratio", 1.5)),
+            max_cache_drop=float(data.get("max_cache_drop", 0.25)),
+            loop_threshold=int(data.get("loop_threshold", 2)),
+            check_sequence=bool(data.get("check_sequence", True)),
+            strict_sequence=bool(data.get("strict_sequence", False)),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "mutating_tools": self.mutating_tools,
+            "arg_keys": self.arg_keys,
+            "max_step_ratio": round(self.max_step_ratio, 3),
+            "max_cost_ratio": round(self.max_cost_ratio, 3),
+            "max_cache_drop": round(self.max_cache_drop, 3),
+            "loop_threshold": self.loop_threshold,
+            "check_sequence": self.check_sequence,
+            "strict_sequence": self.strict_sequence,
+        }
 
 
 DEFAULT_MUTATING_HINTS = ("write", "delete", "remove", "create", "update", "send", "refund", "charge", "exec", "post", "put")
@@ -56,8 +83,11 @@ def check_tool_sequence_invariance(src: Trajectory, fol: Trajectory, policy: Pol
         return RelationResult("tool-sequence-invariance", True, "Skipped by policy.")
     s_seq, f_seq = src.tool_names, fol.tool_names
     passed = s_seq == f_seq
+    sev = "fail" if policy.strict_sequence else "warn"
     msg = "Identical tool-call sequence." if passed else f"Sequence diverged: {s_seq} -> {f_seq}."
-    return RelationResult("tool-sequence-invariance", passed, msg, {"source": s_seq, "followup": f_seq})
+    if not passed and sev == "warn":
+        msg += " (warn-only; pass --strict-sequence to fail)"
+    return RelationResult("tool-sequence-invariance", passed, msg, {"source": s_seq, "followup": f_seq}, severity=sev)
 
 
 def check_arg_key_invariance(src: Trajectory, fol: Trajectory, policy: Policy) -> RelationResult:

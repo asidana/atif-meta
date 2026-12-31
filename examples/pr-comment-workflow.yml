@@ -24,7 +24,7 @@ jobs:
         run: |
           {
             echo 'report<<EOF'
-            uvx atif-meta@0.1.0 suite evals/suite.json --format markdown
+            uvx atif-meta@0.1.1 suite evals/suite.json --format markdown
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
       - name: Comment PR with regression table

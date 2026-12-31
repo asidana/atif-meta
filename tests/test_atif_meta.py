@@ -117,6 +117,34 @@ class AtifMetaTests(unittest.TestCase):
         self.assertIn("distractor", variants)
         self.assertEqual(len(variants), 4)
 
+    def test_benign_sequence_reorder_warns_by_default_and_noise_calibrates(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            r1 = p / "r1.atif.jsonl"
+            r2 = p / "r2.atif.jsonl"
+            r1.write_text(
+                '{"type":"meta","meta":{"schema_version":"ATIF-v2.0"}}\n'
+                '{"step_id":1,"source":"agent","actions":[{"function_name":"get_user","arguments":{"id":1}},{"function_name":"get_order","arguments":{"id":2}}],"metrics":{"prompt_tokens":1000,"cached_tokens":900,"cost":0.001}}\n',
+                encoding="utf-8",
+            )
+            r2.write_text(
+                '{"type":"meta","meta":{"schema_version":"ATIF-v2.0"}}\n'
+                '{"step_id":1,"source":"agent","actions":[{"function_name":"get_order","arguments":{"id":2}},{"function_name":"get_user","arguments":{"id":1}}],"metrics":{"prompt_tokens":1000,"cached_tokens":880,"cost":0.001}}\n',
+                encoding="utf-8",
+            )
+            # Default: warn-only on read-only sequence reorder -> exit 0
+            self.assertEqual(main(["check", str(r1), str(r2), "--no-color"]), 0)
+            # Strict: fails on sequence reorder -> exit 1
+            self.assertEqual(main(["check", str(r1), str(r2), "--strict-sequence", "--no-color"]), 1)
+
+            pol_file = p / "policy.json"
+            self.assertEqual(main(["noise", str(r1), str(r2), "--write-policy", str(pol_file)]), 0)
+            self.assertTrue(pol_file.exists())
+            # Calibrated policy should not fail on identical noise
+            self.assertEqual(main(["check", str(r1), str(r2), "--policy", str(pol_file), "--no-color"]), 0)
+            # Should refuse overwriting without --force
+            self.assertEqual(main(["noise", str(r1), str(r2), "--write-policy", str(pol_file)]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

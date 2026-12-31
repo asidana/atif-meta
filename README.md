@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/asidana/atif-meta/actions"><img alt="CI" src="https://img.shields.io/badge/CI-unittest%20passing-34D399?style=flat-square&labelColor=0F172A"></a>
-  <a href="https://pypi.org/project/atif-meta/"><img alt="PyPI" src="https://img.shields.io/badge/PyPI-atif--meta%20v0.1.0-38BDF8?style=flat-square&labelColor=0F172A"></a>
+  <a href="https://pypi.org/project/atif-meta/"><img alt="PyPI" src="https://img.shields.io/badge/PyPI-atif--meta%20v0.1.1-38BDF8?style=flat-square&labelColor=0F172A"></a>
   <img alt="Python" src="https://img.shields.io/badge/python-3.9%2B-818CF8?style=flat-square&labelColor=0F172A">
   <img alt="Dependencies" src="https://img.shields.io/badge/dependencies-zero-34D399?style=flat-square&labelColor=0F172A">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square&labelColor=0F172A"></a>
@@ -79,10 +79,14 @@ atif-meta check examples/source_refund.atif.jsonl examples/followup_refund_pass.
 atif-meta check examples/source_refund.atif.jsonl examples/followup_refund_fail.atif.jsonl \
   --mutating-tool issue_refund --arg-key order_id --arg-key amount
 
-# 3. Full CI suite → Markdown PR comment table
+# 3. Measure run-to-run noise on identical runs & calibrate thresholds
+atif-meta noise run1.atif.jsonl run2.atif.jsonl run3.atif.jsonl --write-policy policy.json
+atif-meta check source.atif.jsonl followup.atif.jsonl --policy policy.json
+
+# 4. Full CI suite → Markdown PR comment table
 atif-meta suite examples/suite.json --format markdown
 
-# 4. Generate deterministic zero-LLM prompt mutations
+# 5. Generate deterministic zero-LLM prompt mutations
 atif-meta mutate "Please refund order ORD-1042 because it arrived damaged."
 ```
 
@@ -95,7 +99,7 @@ Every relation is **100% deterministic** (no LLM calls, reproducible in <5 ms):
 | Relation | What It Catches | Key Flag |
 |---|---|---|
 | `tool-set-invariance` | Agent skips or invents tools on rephrasing | — |
-| `tool-sequence-invariance` | Tool-call execution order drifts | `--ignore-sequence` |
+| `tool-sequence-invariance` | Tool-call execution order drifts *(warn-only by default so benign reorders don't cry wolf)* | `--strict-sequence` / `--ignore-sequence` |
 | `arg-key-invariance` | Critical args (`order_id`, `amount`, `path`) mutate | `--arg-key` *(repeatable)* |
 | `side-effect-count` | Double-refund, duplicate DB write, extra email send | `--mutating-tool` *(repeatable)* |
 | `loop-stability` | New repeated `(tool, args)` retry loop appears | `--loop-threshold 2` |
@@ -119,11 +123,11 @@ See [`examples/v2_actions_envelope.atif.jsonl`](examples/v2_actions_envelope.ati
 ## GitHub Actions CI Gate
 
 - **Step summary:** [`.github/workflows/atif-meta-ci.yml`](.github/workflows/atif-meta-ci.yml)
-- **Sticky PR comment on pull requests:** [`examples/pr-comment-workflow.yml`](examples/pr-comment-workflow.yml) (runs `uvx atif-meta@0.1.0 suite evals/suite.json --format markdown` and updates a single PR comment table):
+- **Sticky PR comment on pull requests:** [`examples/pr-comment-workflow.yml`](examples/pr-comment-workflow.yml) (runs `uvx atif-meta@0.1.1 suite evals/suite.json --format markdown` and updates a single PR comment table):
 
 ```yaml
 - name: Run metamorphic suite
-  run: uvx atif-meta@0.1.0 suite evals/suite.json --format markdown >> "$GITHUB_STEP_SUMMARY"
+  run: uvx atif-meta@0.1.1 suite evals/suite.json --format markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
 ---

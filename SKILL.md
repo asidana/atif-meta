@@ -14,22 +14,22 @@ description: Use after changing an agent's prompt, system instructions, model, t
 - Single-trajectory checks without a comparison pair (use `atif-scan`).
 
 ## Safe Commands (Read-Only, Zero Network Calls)
-Always pin the tested PyPI version with `uvx atif-meta@0.1.0`:
+Always pin the tested PyPI version with `uvx atif-meta@0.1.1`:
 
 1. **Compare two trajectories** (`check` is strictly read-only, offline):
    ```bash
-   uvx atif-meta@0.1.0 check baseline.atif.jsonl followup.atif.jsonl \
+   uvx atif-meta@0.1.1 check baseline.atif.jsonl followup.atif.jsonl \
      --mutating-tool <tool_name> \
      --arg-key <critical_arg> \
      --format json
    ```
 2. **Run a CI regression suite** (`suite` is strictly read-only, offline):
    ```bash
-   uvx atif-meta@0.1.0 suite suite.json --format markdown
+   uvx atif-meta@0.1.1 suite suite.json --format markdown
    ```
 3. **Generate deterministic prompt variants** (prints to stdout only — never modifies files):
    ```bash
-   uvx atif-meta@0.1.0 mutate "<original user prompt>" --json
+   uvx atif-meta@0.1.1 mutate "<original user prompt>" --json
    ```
 
 ## Exit Codes & JSON Contract

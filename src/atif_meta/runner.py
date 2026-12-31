@@ -19,11 +19,15 @@ class PairReport:
 
     @property
     def passed(self) -> bool:
-        return all(r.passed for r in self.results)
+        return all(r.passed or r.severity == "warn" for r in self.results)
 
     @property
     def pass_count(self) -> int:
         return sum(1 for r in self.results if r.passed)
+
+    @property
+    def warn_count(self) -> int:
+        return sum(1 for r in self.results if (not r.passed and r.severity == "warn"))
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -32,9 +36,16 @@ class PairReport:
             "followup": self.followup_path,
             "passed": self.passed,
             "passed_count": self.pass_count,
+            "warn_count": self.warn_count,
             "total_count": len(self.results),
             "results": [
-                {"relation": r.relation, "passed": r.passed, "message": r.message, "details": r.details}
+                {
+                    "relation": r.relation,
+                    "passed": r.passed,
+                    "severity": r.severity,
+                    "message": r.message,
+                    "details": r.details,
+                }
                 for r in self.results
             ],
         }
@@ -57,19 +68,67 @@ def run_suite(suite_path: str | Path) -> list[PairReport]:
     reports: list[PairReport] = []
     for case in cfg.get("cases", []):
         merged = {**defaults, **case.get("policy", {})}
-        pol = Policy(
-            mutating_tools=list(merged.get("mutating_tools", [])),
-            arg_keys=list(merged.get("arg_keys", [])),
-            max_step_ratio=float(merged.get("max_step_ratio", 1.5)),
-            max_cost_ratio=float(merged.get("max_cost_ratio", 1.5)),
-            max_cache_drop=float(merged.get("max_cache_drop", 0.25)),
-            loop_threshold=int(merged.get("loop_threshold", 2)),
-            check_sequence=bool(merged.get("check_sequence", True)),
-        )
+        pol = Policy.from_dict(merged)
         src = base_dir / case["source"]
         fol = base_dir / case["followup"]
         reports.append(run_pair(src, fol, pol, name=case.get("name", "")))
     return reports
+
+
+def measure_noise(paths: list[str | Path], policy: Policy | None = None) -> dict[str, Any]:
+    """Measure pairwise false-alarm rates across repeated runs of the same prompt."""
+    if len(paths) < 2:
+        raise ValueError("Need at least 2 repeated trajectory files to measure noise.")
+    pol = policy or Policy()
+    trajs = [load_trajectory(p) for p in paths]
+    total_pairs = 0
+    trigger_counts: dict[str, int] = {fn.__name__: 0 for fn in ALL_CHECKS}
+    rel_names: dict[str, str] = {}
+    max_step_ratio = 1.0
+    max_cost_ratio = 1.0
+    max_cache_drop = 0.0
+
+    for i in range(len(trajs)):
+        for j in range(i + 1, len(trajs)):
+            total_pairs += 1
+            a, b = trajs[i], trajs[j]
+            for fn in ALL_CHECKS:
+                res = fn(a, b, pol)
+                rel_names[fn.__name__] = res.relation
+                if not res.passed:
+                    trigger_counts[fn.__name__] += 1
+            if len(a.steps) > 0 and len(b.steps) > 0:
+                max_step_ratio = max(max_step_ratio, len(b.steps) / len(a.steps), len(a.steps) / len(b.steps))
+            if a.total_cost > 0 and b.total_cost > 0:
+                max_cost_ratio = max(max_cost_ratio, b.total_cost / a.total_cost, a.total_cost / b.total_cost)
+            if a.total_prompt_tokens > 0 and b.total_prompt_tokens > 0:
+                max_cache_drop = max(max_cache_drop, abs(a.cache_hit_rate - b.cache_hit_rate))
+
+    rates = {
+        rel_names[k]: {
+            "triggered": cnt,
+            "pairs": total_pairs,
+            "noise_rate": round(cnt / total_pairs, 4),
+        }
+        for k, cnt in trigger_counts.items()
+        if k in rel_names
+    }
+    calibrated = Policy(
+        mutating_tools=list(pol.mutating_tools),
+        arg_keys=list(pol.arg_keys),
+        max_step_ratio=max(pol.max_step_ratio, round(max_step_ratio * 1.15, 2)),
+        max_cost_ratio=max(pol.max_cost_ratio, round(max_cost_ratio * 1.15, 2)),
+        max_cache_drop=max(pol.max_cache_drop, round(min(1.0, max_cache_drop + 0.05), 2)),
+        loop_threshold=pol.loop_threshold,
+        check_sequence=pol.check_sequence,
+        strict_sequence=False if rates.get("tool-sequence-invariance", {}).get("triggered", 0) > 0 else pol.strict_sequence,
+    )
+    return {
+        "runs": len(trajs),
+        "pairs_evaluated": total_pairs,
+        "relations": rates,
+        "calibrated_policy": calibrated.to_dict(),
+    }
 
 
 def mutate_prompt(prompt: str) -> dict[str, str]:
