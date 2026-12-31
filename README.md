@@ -1,6 +1,8 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="atif-meta — Zero-oracle metamorphic testing for ATIF v2.0 AI agent trajectories" width="100%">
+  <img src="assets/banner.svg" alt="atif-meta — Zero-oracle metamorphic testing CLI for Agent Trajectory Interchange Format (ATIF v2.0)" width="100%">
 </p>
+
+# atif-meta — Zero-Oracle Metamorphic Testing for ATIF v2.0
 
 <p align="center">
   <a href="https://github.com/asidana/atif-meta/actions"><img alt="CI" src="https://img.shields.io/badge/CI-unittest%20passing-34D399?style=flat-square&labelColor=0F172A"></a>
@@ -10,11 +12,9 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square&labelColor=0F172A"></a>
 </p>
 
-<p align="center">
-  <strong>Your agent refunded the customer twice because they added "please" — and your LLM judge missed it.</strong><br>
-  <code>atif-meta</code> compares two <strong>ATIF v2.0</strong> trajectories (<code>.atif.jsonl</code>) using <strong>9 deterministic metamorphic relations</strong>.<br>
-  <strong>No golden answers. No LLM judge. Zero runtime dependencies. Instant in CI.</strong>
-</p>
+**`atif-meta`** is a zero-dependency Python CLI for **metamorphic testing and regression evaluation of AI agents** using the **Agent Trajectory Interchange Format (ATIF v2.0)**. It compares a baseline `.atif.jsonl` run against a transformed follow-up run using **9 deterministic metamorphic relations** — catching silent double refunds, retry loops, extra subagent spawns, and prefix-cache collapse with **no golden answers and no LLM judge**.
+
+> 📖 **Architecture & design write-up:** [Why We Built atif-meta — Zero-Oracle Metamorphic Testing for ATIF v2.0 Agents (CX Harness)](https://cxharness.site/blog/atif-meta-zero-oracle-testing/)
 
 <p align="center">
   <a href="#quickstart-10-seconds">Quickstart</a> ·
@@ -27,7 +27,7 @@
 ---
 
 <p align="center">
-  <img src="assets/demo.gif" alt="atif-meta catching a double-refund, retry loop, tool error, and cache collapse" width="96%">
+  <img src="assets/demo.gif" alt="Terminal demo of atif-meta check comparing ATIF v2.0 agent trajectories and catching a double issue_refund, retry loop, tool error, 7.55x cost spike, and 90% to 9% cache collapse" width="96%">
 </p>
 
 ## Why Metamorphic Testing for AI Agents?
@@ -56,7 +56,7 @@ Traditional evals break on multi-step autonomous agents because of the **oracle 
 ## How It Works
 
 <p align="center">
-  <img src="assets/architecture.svg" alt="atif-meta architecture diagram" width="100%">
+  <img src="assets/architecture.svg" alt="ATIF v2.0 metamorphic testing architecture comparing source and follow-up agent trajectories through 9 deterministic checks" width="100%">
 </p>
 
 ---
