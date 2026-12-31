@@ -14,16 +14,16 @@ description: Use after changing an agent's prompt, system instructions, model, t
 - Single-trajectory checks without a comparison pair (use `atif-scan`).
 
 ## Safe Commands (Read-Only, Zero Network Calls)
-Always pin the tested PyPI version with `uvx atif-meta@0.2.0`:
+Always pin the tested PyPI version with `uvx atif-meta@0.2.1`:
 
 1. **Convert an offline CX Agent Studio (GECX) BigQuery export** (`convert gecx` is strictly offline, zero GCP dependencies, never overwrites without `--force`):
    ```bash
-   uvx atif-meta@0.2.0 convert gecx export.jsonl --out trajectory.atif.jsonl
+   uvx atif-meta@0.2.1 convert gecx export.jsonl --out trajectory.atif.jsonl
    ```
    *(If nested field names differ in your BigQuery table, pass `--field-map map.json`; the converter fails loudly instead of silently dropping tool calls.)*
 2. **Compare two trajectories** (`check` is strictly read-only, offline):
    ```bash
-   uvx atif-meta@0.2.0 check baseline.atif.jsonl followup.atif.jsonl \
+   uvx atif-meta@0.2.1 check baseline.atif.jsonl followup.atif.jsonl \
      --mutating-tool <tool_name> \
      --escalation-tool <handoff_tool> \
      --arg-key <critical_arg> \
@@ -31,15 +31,15 @@ Always pin the tested PyPI version with `uvx atif-meta@0.2.0`:
    ```
 3. **Measure run-to-run noise on identical prompts** (writes calibrated `policy.json` without overwriting):
    ```bash
-   uvx atif-meta@0.2.0 noise run1.atif.jsonl run2.atif.jsonl --write-policy policy.json
+   uvx atif-meta@0.2.1 noise run1.atif.jsonl run2.atif.jsonl --write-policy policy.json
    ```
 4. **Run a CI regression suite** (`suite` is strictly read-only, offline):
    ```bash
-   uvx atif-meta@0.2.0 suite suite.json --format markdown
+   uvx atif-meta@0.2.1 suite suite.json --format markdown
    ```
 5. **Generate deterministic prompt variants** (prints to stdout only — never modifies files):
    ```bash
-   uvx atif-meta@0.2.0 mutate "<original user prompt>" --json
+   uvx atif-meta@0.2.1 mutate "<original user prompt>" --json
    ```
 
 ## Exit Codes & JSON Contract

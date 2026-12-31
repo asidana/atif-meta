@@ -18,8 +18,8 @@
 - `atif-meta`: pair-wise / multi-run metamorphic testing across ATIF v2.0 trajectories
 
 ## Key Commands
-- `uvx atif-meta@0.2.0 convert gecx export.jsonl --out trajectory.atif.jsonl`
-- `uvx atif-meta@0.2.0 check source.atif.jsonl followup.atif.jsonl --arg-key order_id --escalation-tool transfer_to_human_agent`
-- `uvx atif-meta@0.2.0 noise run1.atif.jsonl run2.atif.jsonl --write-policy policy.json`
-- `uvx atif-meta@0.2.0 suite suite.json --format markdown`
-- `uvx atif-meta@0.2.0 mutate "Your prompt" --json`
+- `uvx atif-meta@0.2.1 convert gecx export.jsonl --out trajectory.atif.jsonl`
+- `uvx atif-meta@0.2.1 check source.atif.jsonl followup.atif.jsonl --arg-key order_id --escalation-tool transfer_to_human_agent`
+- `uvx atif-meta@0.2.1 noise run1.atif.jsonl run2.atif.jsonl --write-policy policy.json`
+- `uvx atif-meta@0.2.1 suite suite.json --format markdown`
+- `uvx atif-meta@0.2.1 mutate "Your prompt" --json`

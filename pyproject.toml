@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "atif-meta"
-version = "0.2.0"
-description = "Zero-oracle metamorphic testing CLI for ATIF v2.0, ATIF v1.8, and CX Agent Studio (GECX) exports — catch duplicate side effects, loops, unexpected escalations, subagent fan-out, and cache collapse without an LLM judge."
+version = "0.2.1"
+description = "Agent regression testing and metamorphic testing for AI agent trajectories (ATIF v2.0, ATIF v1.x, LangGraph via NeMo Relay & experimental GECX exports) — catch duplicate side effects, loops, unexpected escalations & cache drops without an LLM judge."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
@@ -16,11 +16,15 @@ keywords = [
     "atif-v2",
     "harbor",
     "ai-agents",
+    "agent-trajectory",
+    "agent-evaluation",
     "metamorphic-testing",
     "agent-evals",
     "trajectory",
     "regression-testing",
     "zero-oracle",
+    "langgraph",
+    "nemo-relay",
     "claude-code",
     "codex",
     "ci-cd",

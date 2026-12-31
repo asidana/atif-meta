@@ -2,17 +2,17 @@
   <img src="assets/banner.svg" alt="atif-meta — Zero-oracle metamorphic testing CLI for Agent Trajectory Interchange Format (ATIF v2.0)" width="100%">
 </p>
 
-# atif-meta — Zero-Oracle Metamorphic Testing for ATIF v2.0
+# atif-meta — Metamorphic & Regression Testing for AI Agent Trajectories (ATIF)
 
 <p align="center">
   <a href="https://github.com/asidana/atif-meta/actions"><img alt="CI" src="https://img.shields.io/badge/CI-unittest%20passing-34D399?style=flat-square&labelColor=0F172A"></a>
-  <a href="https://pypi.org/project/atif-meta/"><img alt="PyPI" src="https://img.shields.io/badge/PyPI-atif--meta%20v0.2.0-38BDF8?style=flat-square&labelColor=0F172A"></a>
+  <a href="https://pypi.org/project/atif-meta/"><img alt="PyPI" src="https://img.shields.io/badge/PyPI-atif--meta%20v0.2.1-38BDF8?style=flat-square&labelColor=0F172A"></a>
   <img alt="Python" src="https://img.shields.io/badge/python-3.9%2B-818CF8?style=flat-square&labelColor=0F172A">
   <img alt="Dependencies" src="https://img.shields.io/badge/dependencies-zero-34D399?style=flat-square&labelColor=0F172A">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square&labelColor=0F172A"></a>
 </p>
 
-**`atif-meta`** is a zero-dependency Python CLI for **metamorphic testing and regression evaluation of AI agents** using Harbor's **[Agent Trajectory Interchange Format (ATIF)](https://docs.harborframework.com/agents/atif)** (`ATIF-v2.0` `.atif.jsonl` / `.atif-e.jsonl` and `ATIF-v1.x`, tested on `ATIF-v1.8`), plus an offline **CX Agent Studio (GECX) BigQuery export converter**. It compares a baseline trajectory against a transformed follow-up run using **10 deterministic metamorphic relations** — catching silent double refunds, retry loops, unexpected human escalations, extra subagent spawns, and prefix-cache collapse with **no golden answers and no LLM judge**.
+**`atif-meta`** is a zero-dependency Python CLI for **AI agent regression testing and metamorphic testing of AI agent trajectories** using Harbor's **[Agent Trajectory Interchange Format (ATIF)](https://docs.harborframework.com/agents/atif)** (`ATIF-v2.0` `.atif.jsonl` / `.atif-e.jsonl` and `ATIF-v1.x`, tested on `ATIF-v1.7` from LangGraph via NeMo Relay and `ATIF-v1.8`), plus an experimental offline **CX Agent Studio (GECX) BigQuery export converter**. It compares a baseline trajectory against a transformed follow-up run using **10 deterministic metamorphic relations** — catching silent double refunds, retry loops, unexpected human escalations, extra subagent spawns, and prefix-cache collapse with **no golden answers and no LLM judge**.
 
 > 📖 **Architecture & design write-up:** [Why We Built atif-meta — Zero-Oracle Metamorphic Testing for ATIF v2.0 Agents (CX Harness)](https://cxharness.site/blog/atif-meta-zero-oracle-testing/)
 
@@ -20,7 +20,8 @@
   <a href="#quickstart-10-seconds">Quickstart</a> ·
   <a href="#how-it-works">How It Works</a> ·
   <a href="#the-10-metamorphic-relations">10 Relations</a> ·
-  <a href="#cx-agent-studio-gecx-offline-converter">GECX Converter</a> ·
+  <a href="#langgraph-via-nvidia-nemo-relay--atif-v17">LangGraph</a> ·
+  <a href="#cx-agent-studio-gecx-offline-converter-experimental">GECX (experimental)</a> ·
   <a href="#for-ai-coding-agents">AI Coding Agents</a> ·
   <a href="#github-actions-ci-gate">GitHub Action</a>
 </p>
@@ -47,17 +48,18 @@ Traditional evals break on multi-step autonomous agents because of the **oracle 
 
 | Package | Role |
 |---|---|
-| `atif` | Core ATIF v2.0 schema & Pydantic models |
+| `atif` | Core ATIF schema & Pydantic models |
 | `atif-make` | Converts raw agent logs → standardized ATIF |
 | `atif-scan` | Single-trajectory behavioral checks |
-| **`atif-meta`** | **Pair-wise / multi-run metamorphic testing across ATIF v2.0 trajectories** |
+| [`tracelint`](https://pypi.org/project/tracelint/) | Single-trace structural linter (LangGraph / OpenInference / ATIF — catches bugs inside **one** run) |
+| **`atif-meta`** | **Pair-wise / multi-run metamorphic testing across ATIF v2.0 & v1.x trajectories (compares how behavior changes between paired runs)** |
 
 ---
 
 ## How It Works
 
 <p align="center">
-  <img src="assets/architecture.svg" alt="ATIF v2.0 metamorphic testing architecture comparing source and follow-up agent trajectories through 9 deterministic checks" width="100%">
+  <img src="assets/architecture.svg" alt="ATIF v2.0 metamorphic testing architecture comparing source and follow-up agent trajectories through 10 deterministic checks" width="100%">
 </p>
 
 ---
@@ -72,7 +74,7 @@ uvx atif-meta check examples/source_refund.atif.jsonl examples/followup_refund_f
 # Or install locally from source:
 pip install -e .
 
-# 1. Passing pair (polite rephrase — 9/9 invariants hold)
+# 1. Passing pair (polite rephrase — 10/10 invariants hold)
 atif-meta check examples/source_refund.atif.jsonl examples/followup_refund_pass.atif.jsonl \
   --mutating-tool issue_refund --arg-key order_id --arg-key amount
 
@@ -112,7 +114,26 @@ Every relation is **100% deterministic** (no LLM calls, reproducible in <5 ms):
 
 ---
 
-## CX Agent Studio (GECX) Offline Converter
+## LangGraph (via NVIDIA NeMo Relay — `ATIF-v1.7`)
+
+No `atif-meta[langgraph]` adapter is needed. **[NVIDIA NeMo Relay](https://pypi.org/project/nemo-relay/)** (`pip install "nemo-relay[langgraph]"`) natively exports LangGraph runs as `ATIF-v1.7` JSON, which `atif-meta` reads directly with zero core dependencies.
+
+```bash
+# Generate real NeMo Relay ATIF-v1.7 exports offline (scripted model + fake tools)
+python examples/langgraph/run_refund_demo.py --out-dir /tmp/lg_demo
+
+# Compare baseline vs failing rephrase
+uvx atif-meta check /tmp/lg_demo/lg_base.atif.json /tmp/lg_demo/lg_fail.atif.json \
+  --mutating-tool issue_refund --escalation-tool transfer_to_human_agent \
+  --arg-key order_id --arg-key amount
+```
+
+- **Recommended integration:** `create_agent(..., middleware=[NemoRelayMiddleware()])` produces clean flat `ATIF-v1.7` trajectories; `configure_graph()` nested `subagent_trajectories[]` spans are also unwrapped automatically without false `subagent-count-invariance` alarms.
+- **Verified caveats (`nemo-relay==1.0.1`):** Plain `ToolNode` without `NemoRelayMiddleware` / `create_tool_node` emits zero tool steps; `input_token_details.cache_read` stays inside `step.extra.llm_response` and `cost_usd` is omitted by default (so `cost-and-cache-regression` skips cleanly). See [`examples/langgraph/README.md`](examples/langgraph/README.md) for the full recipe and live-model noise calibration commands.
+
+---
+
+## CX Agent Studio (GECX) Offline Converter *(experimental)*
 
 **Google Cloud's CX Agent Studio (GECX)** exports turn-level conversation logs to BigQuery (`project_id`, `location`, `conversation_id`, `turn_index`, `messages`, `tool_calls`, `variables`, `spans`), with no native ATIF export. `atif-meta convert gecx` converts local BigQuery JSONL/JSON exports into `ATIF-v2.0` `.atif.jsonl` **strictly offline** (zero `google-cloud-bigquery` dependency — customer data never leaves your machine).
 
@@ -147,11 +168,11 @@ See [`examples/v2_actions_envelope.atif.jsonl`](examples/v2_actions_envelope.ati
 ## GitHub Actions CI Gate
 
 - **Step summary:** [`.github/workflows/atif-meta-ci.yml`](.github/workflows/atif-meta-ci.yml)
-- **Sticky PR comment on pull requests:** [`examples/pr-comment-workflow.yml`](examples/pr-comment-workflow.yml) (runs `uvx atif-meta@0.2.0 suite evals/suite.json --format markdown` and updates a single PR comment table):
+- **Sticky PR comment on pull requests:** [`examples/pr-comment-workflow.yml`](examples/pr-comment-workflow.yml) (runs `uvx atif-meta@0.2.1 suite evals/suite.json --format markdown` and updates a single PR comment table):
 
 ```yaml
 - name: Run metamorphic suite
-  run: uvx atif-meta@0.2.0 suite evals/suite.json --format markdown >> "$GITHUB_STEP_SUMMARY"
+  run: uvx atif-meta@0.2.1 suite evals/suite.json --format markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
 ---
@@ -179,12 +200,15 @@ Also included: [`AGENTS.md`](AGENTS.md), [`llms.txt`](llms.txt), [`SECURITY.md`]
 ---
 
 ## Roadmap
-- [x] Zero-dep ATIF v2.0 parser (`actions[]`, `canonical`, `subagent_trajectory_ref`, v1.x fallback)
-- [x] 9 deterministic metamorphic relations + Terminal / Markdown / JSON reporters
-- [x] `check`, `suite`, and deterministic `mutate` CLI + GitHub Action example
-- [ ] PyPI publish (`uvx atif-meta`)
-- [ ] Auto-convert helper calling `atif-make` for direct Claude Code / Codex log diffs
-- [ ] Optional `atif-meta[semantic]` plugin for output equivalence checks
+- [x] Zero-dep ATIF v2.0 & v1.x parser (`actions[]`, `canonical`, `subagent_trajectories[]`, `subagent_trajectory_ref`, `final_metrics` fallback)
+- [x] 10 deterministic metamorphic relations + Terminal / Markdown / JSON reporters
+- [x] `check`, `noise`, `suite`, and deterministic `mutate` CLI + GitHub Action example
+- [x] PyPI publish (`uvx atif-meta`) via Trusted Publishing
+- [x] LangGraph recipe via NVIDIA NeMo Relay (`ATIF-v1.7`) — zero core deps
+- [x] Experimental offline CX Agent Studio (GECX) BigQuery export converter (`convert gecx`)
+- [ ] Publish measured run-to-run noise baselines on real LLM LangGraph traces
+- [ ] Validate `convert gecx` against a real anonymized `bq show --schema` export
+- [ ] Optional `atif-meta[langgraph]` extra only if `nemo-relay[langgraph]` dependencies prove a barrier
 
 ## Contributing & Development
 ```bash

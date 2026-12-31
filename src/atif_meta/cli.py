@@ -70,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     conv_sub = p_conv.add_subparsers(dest="format_src", required=True)
     p_gecx = conv_sub.add_parser(
         "gecx",
-        help="Offline convert CX Agent Studio (GECX) BigQuery JSONL/JSON export -> ATIF v2.0 .atif.jsonl.",
+        help="(experimental) Offline convert CX Agent Studio (GECX) BigQuery JSONL/JSON export -> ATIF v2.0 .atif.jsonl.",
     )
     p_gecx.add_argument("input", help="Local BigQuery export file (NDJSON or JSON)")
     p_gecx.add_argument("--out", help="Output .atif.jsonl file (single conversation)")

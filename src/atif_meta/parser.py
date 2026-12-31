@@ -48,6 +48,10 @@ class Trajectory:
     trajectory_ids: list[str] = field(default_factory=list)
     subagent_refs: list[str] = field(default_factory=list)
     steps: list[Step] = field(default_factory=list)
+    final_prompt_tokens: int = 0
+    final_completion_tokens: int = 0
+    final_cached_tokens: int = 0
+    final_cost: float = 0.0
 
     @property
     def tool_calls(self) -> list[ToolCall]:
@@ -62,19 +66,23 @@ class Trajectory:
 
     @property
     def total_prompt_tokens(self) -> int:
-        return sum(s.prompt_tokens for s in self.steps)
+        total = sum(s.prompt_tokens for s in self.steps)
+        return total if total > 0 else self.final_prompt_tokens
 
     @property
     def total_completion_tokens(self) -> int:
-        return sum(s.completion_tokens for s in self.steps)
+        total = sum(s.completion_tokens for s in self.steps)
+        return total if total > 0 else self.final_completion_tokens
 
     @property
     def total_cached_tokens(self) -> int:
-        return sum(s.cached_tokens for s in self.steps)
+        total = sum(s.cached_tokens for s in self.steps)
+        return total if total > 0 else self.final_cached_tokens
 
     @property
     def total_cost(self) -> float:
-        return sum(s.cost for s in self.steps)
+        total = sum(s.cost for s in self.steps)
+        return total if total > 0 else self.final_cost
 
     @property
     def cache_hit_rate(self) -> float:
@@ -110,6 +118,22 @@ def _parse_args(raw: Any) -> dict[str, Any]:
     return {}
 
 
+def _metric_int(metrics: dict[str, Any], keys: tuple[str, ...]) -> int:
+    for key in keys:
+        val = metrics.get(key)
+        if val is not None:
+            return int(val or 0)
+    return 0
+
+
+def _metric_float(metrics: dict[str, Any], keys: tuple[str, ...]) -> float:
+    for key in keys:
+        val = metrics.get(key)
+        if val is not None:
+            return float(val or 0.0)
+    return 0.0
+
+
 def _extract_observation_errors(observation: Any) -> list[str]:
     errors: list[str] = []
     if not isinstance(observation, dict):
@@ -121,11 +145,20 @@ def _extract_observation_errors(observation: Any) -> list[str]:
         if not isinstance(item, dict):
             continue
         extra = item.get("extra") if isinstance(item.get("extra"), dict) else {}
+        tool_result = extra.get("tool_result") if isinstance(extra.get("tool_result"), dict) else {}
+        extra_meta = extra.get("metadata") if isinstance(extra.get("metadata"), dict) else {}
         status = str(item.get("status", extra.get("status", ""))).lower()
-        is_err = bool(item.get("is_error") or extra.get("is_error") or status in {"error", "failed", "failure"})
+        otel_status = str(extra_meta.get("otel.status_code", "")).lower()
+        is_err = bool(
+            item.get("is_error")
+            or extra.get("is_error")
+            or tool_result.get("is_error")
+            or status in {"error", "failed", "failure"}
+            or otel_status == "error"
+        )
         content = item.get("content", "")
         if is_err:
-            errors.append(str(content)[:160] or status or "tool_error")
+            errors.append(str(content)[:160] or status or otel_status or "tool_error")
     return errors
 
 
@@ -229,13 +262,118 @@ def _step_from_dict(obj: dict[str, Any], fallback_id: int, traj_id: str = "main"
         tool_calls=tcs,
         errors=errors,
         subagent_refs=sub_refs,
-        prompt_tokens=int(metrics.get("prompt_tokens", 0) or 0),
-        completion_tokens=int(metrics.get("completion_tokens", 0) or 0),
-        cached_tokens=int(
-            metrics.get("cached_tokens", metrics.get("cache_read_input_tokens", metrics.get("cached_input_tokens", 0))) or 0
+        prompt_tokens=_metric_int(metrics, ("prompt_tokens",)),
+        completion_tokens=_metric_int(metrics, ("completion_tokens",)),
+        cached_tokens=_metric_int(
+            metrics,
+            ("cached_tokens", "cache_read_input_tokens", "cached_input_tokens", "cache_read_tokens"),
         ),
-        cost=float(metrics.get("cost", metrics.get("cost_usd", 0.0)) or 0.0),
+        cost=_metric_float(metrics, ("cost", "cost_usd")),
     )
+
+
+def _inline_langgraph_subagent_map(doc: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Index nested inline ``subagent_trajectories`` by trajectory_id."""
+    found: dict[str, dict[str, Any]] = {}
+    for sub in doc.get("subagent_trajectories") or []:
+        if not isinstance(sub, dict):
+            continue
+        tid = sub.get("trajectory_id")
+        if tid:
+            found[str(tid)] = sub
+        found.update(_inline_langgraph_subagent_map(sub))
+    return found
+
+
+def _is_framework_container_call(tc: dict[str, Any], obs_results: list[dict[str, Any]], inline_ids: set[str]) -> list[str]:
+    """Return inline child trajectory IDs if ``tc`` is a LangGraph node wrapper span."""
+    cid = str(tc.get("tool_call_id") or "")
+    if not cid.startswith("subagent:"):
+        return []
+    extra = tc.get("extra") if isinstance(tc.get("extra"), dict) else {}
+    meta = extra.get("metadata") if isinstance(extra.get("metadata"), dict) else {}
+    ls_integration = str(meta.get("ls_integration") or "").lower()
+    is_lg_frame = (
+        ls_integration in {"langgraph", "langchain_create_agent"}
+        or bool(meta.get("langgraph_node"))
+        or bool(meta.get("langgraph_checkpoint_ns"))
+    )
+    if not is_lg_frame:
+        return []
+    child_ids: list[str] = []
+    for res in obs_results:
+        if str(res.get("source_call_id") or "") != cid:
+            continue
+        for ref in _extract_subagent_refs(res):
+            if ref in inline_ids:
+                child_ids.append(ref)
+    return child_ids
+
+
+def _collect_json_trajectory(
+    doc: dict[str, Any],
+    traj: Trajectory,
+    inline_map: dict[str, dict[str, Any]],
+    visited_inline: set[str],
+    *,
+    is_langgraph_node: bool = False,
+) -> None:
+    tid = str(doc.get("trajectory_id") or "main")
+    if not is_langgraph_node and tid not in traj.trajectory_ids:
+        traj.trajectory_ids.append(tid)
+    traj.subagent_refs.extend(_extract_subagent_refs(doc))
+
+    raw_steps = doc.get("steps") or []
+    inline_ids = set(inline_map)
+    expanded_here: list[str] = []
+    for idx, s in enumerate(raw_steps, start=1):
+        if not isinstance(s, dict):
+            continue
+        raw_calls = [tc for tc in (s.get("tool_calls") or []) if isinstance(tc, dict)]
+        obs = s.get("observation") if isinstance(s.get("observation"), dict) else {}
+        obs_results = [r for r in (obs.get("results") or []) if isinstance(r, dict)]
+
+        wrapped_children: list[str] = []
+        kept_calls: list[dict[str, Any]] = []
+        for tc in raw_calls:
+            cids = _is_framework_container_call(tc, obs_results, inline_ids)
+            if cids:
+                wrapped_children.extend(cids)
+            else:
+                kept_calls.append(tc)
+
+        if wrapped_children and not kept_calls and not s.get("actions") and not s.get("message") and not s.get("metrics"):
+            # Skip synthetic LangGraph container wrapper step and inline its child trajectory in order.
+            for cid in wrapped_children:
+                if cid not in visited_inline:
+                    visited_inline.add(cid)
+                    expanded_here.append(cid)
+                    _collect_json_trajectory(inline_map[cid], traj, inline_map, visited_inline, is_langgraph_node=True)
+            continue
+
+        if wrapped_children:
+            s_copy = dict(s)
+            s_copy["tool_calls"] = kept_calls
+            traj.steps.append(_step_from_dict(s_copy, len(traj.steps) + 1, tid))
+            for cid in wrapped_children:
+                if cid not in visited_inline:
+                    visited_inline.add(cid)
+                    expanded_here.append(cid)
+                    _collect_json_trajectory(inline_map[cid], traj, inline_map, visited_inline, is_langgraph_node=True)
+        else:
+            step = _step_from_dict(s, len(traj.steps) + 1, tid)
+            traj.steps.append(step)
+
+    # Also walk any inline subagent_trajectories not already expanded via a LangGraph wrapper step.
+    for sub in doc.get("subagent_trajectories") or []:
+        if not isinstance(sub, dict):
+            continue
+        sub_tid = str(sub.get("trajectory_id") or "")
+        if sub_tid and sub_tid in visited_inline:
+            continue
+        if sub_tid:
+            visited_inline.add(sub_tid)
+        _collect_json_trajectory(sub, traj, inline_map, visited_inline, is_langgraph_node=False)
 
 
 def load_trajectory(path: str | Path) -> Trajectory:
@@ -252,10 +390,17 @@ def load_trajectory(path: str | Path) -> Trajectory:
             doc = json.loads(text)
             if isinstance(doc, dict) and isinstance(doc.get("steps"), list):
                 traj.schema_version = str(doc.get("schema_version", "ATIF-wrapped"))
-                tid = str(doc.get("trajectory_id") or "main")
-                traj.trajectory_ids.append(tid)
-                traj.subagent_refs.extend(_extract_subagent_refs(doc))
-                traj.steps = [_step_from_dict(s, i, tid) for i, s in enumerate(doc["steps"], start=1) if isinstance(s, dict)]
+                inline_map = _inline_langgraph_subagent_map(doc)
+                _collect_json_trajectory(doc, traj, inline_map, set())
+                fm = doc.get("final_metrics") if isinstance(doc.get("final_metrics"), dict) else {}
+                if fm:
+                    traj.final_prompt_tokens = _metric_int(fm, ("total_prompt_tokens", "prompt_tokens"))
+                    traj.final_completion_tokens = _metric_int(fm, ("total_completion_tokens", "completion_tokens"))
+                    traj.final_cached_tokens = _metric_int(
+                        fm,
+                        ("total_cached_tokens", "cached_tokens", "cache_read_input_tokens", "cached_input_tokens", "cache_read_tokens"),
+                    )
+                    traj.final_cost = _metric_float(fm, ("total_cost_usd", "total_cost", "cost_usd", "cost"))
                 return traj
         except json.JSONDecodeError:
             pass
@@ -305,10 +450,13 @@ def load_trajectory(path: str | Path) -> Trajectory:
                         step_id=step_idx,
                         source="agent",
                         trajectory_id=tid,
-                        prompt_tokens=int(m.get("prompt_tokens", 0) or 0),
-                        completion_tokens=int(m.get("completion_tokens", 0) or 0),
-                        cached_tokens=int(m.get("cached_tokens", m.get("cache_read_input_tokens", 0)) or 0),
-                        cost=float(m.get("cost", m.get("cost_usd", 0.0)) or 0.0),
+                        prompt_tokens=_metric_int(m, ("prompt_tokens",)),
+                        completion_tokens=_metric_int(m, ("completion_tokens",)),
+                        cached_tokens=_metric_int(
+                            m,
+                            ("cached_tokens", "cache_read_input_tokens", "cached_input_tokens", "cache_read_tokens"),
+                        ),
+                        cost=_metric_float(m, ("cost", "cost_usd")),
                     )
                 )
         elif rtype == "tool_call":
