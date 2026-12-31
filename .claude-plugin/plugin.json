@@ -1,7 +1,7 @@
 {
   "name": "atif-meta",
-  "version": "0.1.1",
-  "description": "Zero-oracle metamorphic testing for ATIF v2.0 & v1.8 AI agent trajectories — catch duplicate side effects, retry loops, subagent fan-out, and cache collapse without an LLM judge.",
+  "version": "0.2.0",
+  "description": "Zero-oracle metamorphic testing for ATIF v2.0, v1.8, and CX Agent Studio (GECX) BigQuery exports — catch duplicate side effects, retry loops, unexpected human escalations, subagent fan-out, and cache collapse without an LLM judge.",
   "author": {
     "name": "Ashutosh Sidana",
     "email": "sidana.ashutosh@gmail.com"

@@ -56,7 +56,7 @@
     <text x="248" y="23" text-anchor="middle" fill="#C7D2FE">no LLM judge</text>
 
     <rect x="346" y="0" width="174" height="36" rx="18" fill="#1E293B" stroke="#34D399" stroke-opacity="0.5"/>
-    <text x="433" y="23" text-anchor="middle" fill="#6EE7B7">9 deterministic MRs</text>
+    <text x="433" y="23" text-anchor="middle" fill="#6EE7B7">10 deterministic MRs</text>
 
     <rect x="536" y="0" width="164" height="36" rx="18" fill="#1E293B" stroke="#F59E0B" stroke-opacity="0.5"/>
     <text x="618" y="23" text-anchor="middle" fill="#FDE68A">PyPI · GH Action</text>

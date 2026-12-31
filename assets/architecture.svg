@@ -51,13 +51,13 @@
   <!-- Column 3: atif-meta Engine -->
   <rect x="578" y="38" width="256" height="224" rx="16" fill="#172554" fill-opacity="0.45" stroke="#60A5FA" stroke-width="2"/>
   <text x="706" y="70" text-anchor="middle" font-family="ui-monospace, monospace" font-size="18" font-weight="800" fill="#F8FAFC">atif-meta check</text>
-  <text x="706" y="92" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" fill="#93C5FD">9 Zero-LLM Metamorphic Relations</text>
+  <text x="706" y="92" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" fill="#93C5FD">10 Zero-LLM Metamorphic Relations</text>
   <g transform="translate(598, 108)" font-family="ui-monospace, monospace" font-size="11" fill="#E2E8F0">
-    <text x="0" y="16">• tool-set &amp; sequence invariance</text>
+    <text x="0" y="16">• tool-set &amp; seq (warn-only)</text>
     <text x="0" y="36">• critical arg-key invariance</text>
     <text x="0" y="56">• mutating side-effect count</text>
     <text x="0" y="76">• (tool, args) loop stability</text>
-    <text x="0" y="96">• error non-regression</text>
+    <text x="0" y="96">• error &amp; escalation guard</text>
     <text x="0" y="116">• subagent fan-out guard</text>
     <text x="0" y="136">• step · cost · cache budget</text>
   </g>

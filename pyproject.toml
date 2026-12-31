@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "atif-meta"
-version = "0.1.1"
-description = "Zero-oracle metamorphic testing CLI for ATIF v2.0 AI agent trajectories — catch double side effects, loops, subagent fan-out, and cache collapse without an LLM judge."
+version = "0.2.0"
+description = "Zero-oracle metamorphic testing CLI for ATIF v2.0, ATIF v1.8, and CX Agent Studio (GECX) exports — catch duplicate side effects, loops, unexpected escalations, subagent fan-out, and cache collapse without an LLM judge."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
@@ -25,6 +25,9 @@ keywords = [
     "codex",
     "ci-cd",
     "github-actions",
+    "gecx",
+    "cx-agent-studio",
+    "google-cloud",
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",

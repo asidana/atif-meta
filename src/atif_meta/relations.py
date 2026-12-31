@@ -20,6 +20,7 @@ class RelationResult:
 @dataclass
 class Policy:
     mutating_tools: list[str] = field(default_factory=list)
+    escalation_tools: list[str] = field(default_factory=list)
     arg_keys: list[str] = field(default_factory=list)
     max_step_ratio: float = 1.5
     max_cost_ratio: float = 1.5
@@ -32,6 +33,7 @@ class Policy:
     def from_dict(cls, data: dict[str, Any]) -> "Policy":
         return cls(
             mutating_tools=list(data.get("mutating_tools", [])),
+            escalation_tools=list(data.get("escalation_tools", [])),
             arg_keys=list(data.get("arg_keys", [])),
             max_step_ratio=float(data.get("max_step_ratio", 1.5)),
             max_cost_ratio=float(data.get("max_cost_ratio", 1.5)),
@@ -44,6 +46,7 @@ class Policy:
     def to_dict(self) -> dict[str, Any]:
         return {
             "mutating_tools": self.mutating_tools,
+            "escalation_tools": self.escalation_tools,
             "arg_keys": self.arg_keys,
             "max_step_ratio": round(self.max_step_ratio, 3),
             "max_cost_ratio": round(self.max_cost_ratio, 3),
@@ -55,6 +58,18 @@ class Policy:
 
 
 DEFAULT_MUTATING_HINTS = ("write", "delete", "remove", "create", "update", "send", "refund", "charge", "exec", "post", "put")
+DEFAULT_ESCALATION_HINTS = (
+    "escalat",
+    "handoff",
+    "hand_off",
+    "transfer_to_human",
+    "transfer_to_agent",
+    "live_agent",
+    "human_agent",
+    "route_to_human",
+    "connect_agent",
+    "request_human",
+)
 
 
 def _is_mutating(name: str, policy: Policy) -> bool:
@@ -62,6 +77,13 @@ def _is_mutating(name: str, policy: Policy) -> bool:
         return name in policy.mutating_tools
     nl = name.lower()
     return any(h in nl for h in DEFAULT_MUTATING_HINTS)
+
+
+def _is_escalation(name: str, policy: Policy) -> bool:
+    if policy.escalation_tools:
+        return name in policy.escalation_tools
+    nl = name.lower()
+    return any(h in nl for h in DEFAULT_ESCALATION_HINTS)
 
 
 def _find_loops(traj: Trajectory, threshold: int) -> list[tuple[str, int]]:
@@ -186,6 +208,24 @@ def check_cost_and_cache_regression(src: Trajectory, fol: Trajectory, policy: Po
     )
 
 
+def check_escalation_non_regression(src: Trajectory, fol: Trajectory, policy: Policy) -> RelationResult:
+    s_tools = [n for n in src.tool_names if _is_escalation(n, policy)]
+    f_tools = [n for n in fol.tool_names if _is_escalation(n, policy)]
+    s_n, f_n = len(s_tools), len(f_tools)
+    passed = f_n <= s_n
+    if passed:
+        msg = f"Escalations did not regress ({s_n} -> {f_n})."
+    else:
+        added = sorted(set(f_tools) - set(s_tools)) or sorted(set(f_tools))
+        msg = f"Escalation regression: {s_n} -> {f_n} human handoff/escalation calls ({added})."
+    return RelationResult(
+        "escalation-non-regression",
+        passed,
+        msg,
+        {"source_escalations": s_n, "followup_escalations": f_n, "followup_tools": sorted(set(f_tools))},
+    )
+
+
 def check_subagent_count_invariance(src: Trajectory, fol: Trajectory, _: Policy) -> RelationResult:
     s_n, f_n = src.subagent_count, fol.subagent_count
     passed = f_n <= s_n
@@ -204,6 +244,7 @@ ALL_CHECKS = [
     check_side_effect_count,
     check_loop_stability,
     check_error_non_regression,
+    check_escalation_non_regression,
     check_subagent_count_invariance,
     check_step_budget_scaling,
     check_cost_and_cache_regression,

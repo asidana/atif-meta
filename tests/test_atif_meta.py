@@ -79,7 +79,7 @@ class AtifMetaTests(unittest.TestCase):
         pol = Policy(mutating_tools=["issue_refund"], arg_keys=["order_id", "amount"])
         rep = run_pair(EXAMPLES / "source_refund.atif.jsonl", EXAMPLES / "followup_refund_pass.atif.jsonl", pol)
         self.assertTrue(rep.passed, [r.message for r in rep.results if not r.passed])
-        self.assertEqual(rep.pass_count, 9)
+        self.assertEqual(rep.pass_count, 10)
 
     def test_fail_pair_catches_all_regressions(self):
         pol = Policy(mutating_tools=["issue_refund"], arg_keys=["order_id", "amount"])

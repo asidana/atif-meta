@@ -3,9 +3,17 @@
 Use `atif-meta` whenever you need to verify that an AI agent behaves consistently across rephrased, noisy, or perturbed prompts **without writing golden answers or calling an LLM judge**.
 
 ## Quick Commands
+- Convert an offline CX Agent Studio (GECX) BigQuery export to ATIF v2.0:
+  ```bash
+  atif-meta convert gecx export.jsonl --out trajectory.atif.jsonl
+  ```
 - Compare baseline vs follow-up trajectory:
   ```bash
-  atif-meta check source.atif.jsonl followup.atif.jsonl --arg-key order_id --format json
+  atif-meta check source.atif.jsonl followup.atif.jsonl --mutating-tool issue_refund --escalation-tool transfer_to_human_agent --arg-key order_id --format json
+  ```
+- Measure run-to-run noise on identical runs:
+  ```bash
+  atif-meta noise run1.atif.jsonl run2.atif.jsonl --write-policy policy.json
   ```
 - Run a CI regression suite:
   ```bash
@@ -17,8 +25,9 @@ Use `atif-meta` whenever you need to verify that an AI agent behaves consistentl
   ```
 
 ## Exit Codes
-- `0` — all 9 metamorphic relations passed.
-- `1` — one or more relations regressed (inspect `results[].message` and `details` in `--format json`).
+- `0` — all 10 metamorphic relations passed (`tool-sequence-invariance` is `WARN`-only unless `--strict-sequence` is passed).
+- `1` — one or more hard relations regressed (inspect `results[].message`, `severity`, and `details` in `--format json`).
+- `2` — invalid input, GECX schema mismatch (`GecxSchemaError`), or refused overwrite.
 
 ## Supported Formats
 - ATIF v2.0 `.atif.jsonl` (`AtifRecord` envelope: `meta`, `session`, `trajectory`, `step`, `actions[]`, `canonical`, `subagent_trajectory_ref`)

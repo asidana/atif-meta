@@ -1,0 +1,19 @@
+{
+  "conversation_id": "conversation_id",
+  "turn_index": "turn_index",
+  "timestamp": "timestamp",
+  "project_id": "project_id",
+  "location": "location",
+  "messages": "messages",
+  "tool_calls": "tool_calls",
+  "variables": "variables",
+  "spans": "spans",
+  "tool_name": "",
+  "tool_args": "",
+  "tool_output": "",
+  "tool_id": "",
+  "tool_status": "",
+  "tool_error": "",
+  "message_role": "",
+  "message_text": ""
+}
