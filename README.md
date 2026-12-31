@@ -12,7 +12,7 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square&labelColor=0F172A"></a>
 </p>
 
-**`atif-meta`** is a zero-dependency Python CLI for **metamorphic testing and regression evaluation of AI agents** using the **Agent Trajectory Interchange Format (ATIF v2.0)**. It compares a baseline `.atif.jsonl` run against a transformed follow-up run using **9 deterministic metamorphic relations** — catching silent double refunds, retry loops, extra subagent spawns, and prefix-cache collapse with **no golden answers and no LLM judge**.
+**`atif-meta`** is a zero-dependency Python CLI for **metamorphic testing and regression evaluation of AI agents** using Harbor's **[Agent Trajectory Interchange Format (ATIF)](https://docs.harborframework.com/agents/atif)** (`ATIF-v2.0` `.atif.jsonl` / `.atif-e.jsonl` and `ATIF-v1.x`, tested on `ATIF-v1.8`). It compares a baseline trajectory against a transformed follow-up run using **9 deterministic metamorphic relations** — catching silent double refunds, retry loops, extra subagent spawns, and prefix-cache collapse with **no golden answers and no LLM judge**.
 
 > 📖 **Architecture & design write-up:** [Why We Built atif-meta — Zero-Oracle Metamorphic Testing for ATIF v2.0 Agents (CX Harness)](https://cxharness.site/blog/atif-meta-zero-oracle-testing/)
 
@@ -108,9 +108,9 @@ Every relation is **100% deterministic** (no LLM calls, reproducible in <5 ms):
 
 ## Supported Formats
 
-- **ATIF v2.0 `.atif.jsonl`** — full `AtifRecord` envelope (`meta`, `session`, `trajectory`, `step`), colocated **`Step.actions[]`**, `Action.canonical`, and **`subagent_trajectory_ref`**.
+- **ATIF v2.0 `.atif.jsonl`** ([Harbor ATIF spec](https://docs.harborframework.com/agents/atif)) — full `AtifRecord` envelope (`meta`, `session`, `trajectory`, `step`), colocated **`Step.actions[]`**, `Action.canonical`, and **`subagent_trajectory_ref`**.
 - **ATIF v2.0 `.atif-e.jsonl`** — append-only streaming `event` / `tool_call` / `model_call` fallback.
-- **ATIF v1.x** — `tool_calls[]` + `observation.results[]` and wrapped `{"steps": [...]}` JSON.
+- **ATIF v1.x (tested on `ATIF-v1.8`)** — single-JSON trajectories (`schema_version`, `steps`, `tool_calls[]`, `observation.results[]`).
 
 See [`examples/v2_actions_envelope.atif.jsonl`](examples/v2_actions_envelope.atif.jsonl) for a complete ATIF v2.0 envelope sample.
 

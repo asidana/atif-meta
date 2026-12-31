@@ -28,15 +28,24 @@ class AtifMetaTests(unittest.TestCase):
 
     def test_parse_wrapped_json_and_event_stream(self):
         with tempfile.TemporaryDirectory() as td:
-            wrapped = Path(td) / "wrapped.json"
+            wrapped = Path(td) / "v1_8.json"
             wrapped.write_text(json.dumps({
-                "schema_version": "ATIF-v2.0",
+                "schema_version": "ATIF-v1.8",
+                "session_id": "session-123",
+                "agent": {"name": "my-agent", "version": "1.0.0"},
                 "steps": [
-                    {"step_id": 1, "source": "agent", "tool_calls": [{"function_name": "lookup", "arguments": {"id": 1}}]}
+                    {
+                        "step_id": 1,
+                        "source": "agent",
+                        "tool_calls": [{"tool_call_id": "c1", "function_name": "lookup", "arguments": {"id": 1}}],
+                        "observation": {"results": [{"source_call_id": "c1", "content": "ok"}]},
+                    }
                 ],
             }), encoding="utf-8")
             tw = load_trajectory(wrapped)
+            self.assertEqual(tw.schema_version, "ATIF-v1.8")
             self.assertEqual(tw.tool_names, ["lookup"])
+            self.assertEqual(tw.error_count, 0)
 
             ev = Path(td) / "stream.atif-e.jsonl"
             ev.write_text(
