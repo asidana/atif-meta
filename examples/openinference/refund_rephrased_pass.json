@@ -1,0 +1,93 @@
+[
+  {
+    "trace_id": "trace-refund-pass",
+    "span_id": "p-root",
+    "parent_id": "",
+    "name": "RefundAgent",
+    "start_time_unix_nano": 1767160010000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "AGENT",
+      "session.id": "sess-oi-pass",
+      "input.value": "Hi! Could you kindly refund order ORD-1042? It arrived broken."
+    }
+  },
+  {
+    "trace_id": "trace-refund-pass",
+    "span_id": "p-llm-1",
+    "parent_id": "p-root",
+    "name": "chat",
+    "start_time_unix_nano": 1767160011000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-4o",
+      "llm.token_count.prompt": 2050,
+      "llm.token_count.completion": 33,
+      "llm.token_count.prompt_details.cache_read": 1820,
+      "llm.cost.total": 0.0021
+    }
+  },
+  {
+    "trace_id": "trace-refund-pass",
+    "span_id": "p-tool-1",
+    "parent_id": "p-root",
+    "name": "get_order",
+    "start_time_unix_nano": 1767160012000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "get_order",
+      "tool.call_id": "pc-1",
+      "tool.parameters": "{\"order_id\":\"ORD-1042\"}",
+      "output.value": "{\"status\":\"delivered\",\"amount\":49.0}"
+    }
+  },
+  {
+    "trace_id": "trace-refund-pass",
+    "span_id": "p-tool-2",
+    "parent_id": "p-root",
+    "name": "verify_identity",
+    "start_time_unix_nano": 1767160013000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "verify_identity",
+      "tool.call_id": "pc-2",
+      "tool.parameters": "{\"order_id\":\"ORD-1042\"}",
+      "output.value": "{\"verified\":true}"
+    }
+  },
+  {
+    "trace_id": "trace-refund-pass",
+    "span_id": "p-tool-3",
+    "parent_id": "p-root",
+    "name": "issue_refund",
+    "start_time_unix_nano": 1767160014000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "issue_refund",
+      "tool.call_id": "pc-3",
+      "tool.parameters": "{\"order_id\":\"ORD-1042\",\"amount\":49.0}",
+      "output.value": "{\"refund_id\":\"rf_2\",\"status\":\"ok\"}"
+    }
+  },
+  {
+    "trace_id": "trace-refund-pass",
+    "span_id": "p-llm-2",
+    "parent_id": "p-root",
+    "name": "chat",
+    "start_time_unix_nano": 1767160015000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-4o",
+      "llm.token_count.prompt": 2250,
+      "llm.token_count.completion": 24,
+      "llm.token_count.prompt_details.cache_read": 2010,
+      "llm.cost.total": 0.0023,
+      "output.value": "All set — order ORD-1042 has been refunded."
+    }
+  }
+]

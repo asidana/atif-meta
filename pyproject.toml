@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "atif-meta"
-version = "0.2.1"
-description = "Agent regression testing and metamorphic testing for AI agent trajectories (ATIF v2.0, ATIF v1.x, LangGraph via NeMo Relay & experimental GECX exports) — catch duplicate side effects, loops, unexpected escalations & cache drops without an LLM judge."
+version = "0.3.0"
+description = "Agent regression testing and metamorphic testing for AI agent trajectories (ATIF v2.0, ATIF v1.x, OpenInference/OTLP, LangGraph via NeMo Relay & experimental GECX exports) — catch duplicate side effects, loops, escalations & cache drops without an LLM judge."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
@@ -24,6 +24,8 @@ keywords = [
     "regression-testing",
     "zero-oracle",
     "langgraph",
+    "openinference",
+    "opentelemetry",
     "nemo-relay",
     "claude-code",
     "codex",

@@ -1,0 +1,118 @@
+[
+  {
+    "trace_id": "trace-refund-fail",
+    "span_id": "f-root",
+    "parent_id": "",
+    "name": "RefundAgent",
+    "start_time_unix_nano": 1767160020000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "AGENT",
+      "session.id": "sess-oi-fail",
+      "input.value": "Please refund order ORD-1042. Note: my dog barked earlier."
+    }
+  },
+  {
+    "trace_id": "trace-refund-fail",
+    "span_id": "f-tool-1",
+    "parent_id": "f-root",
+    "name": "get_order",
+    "start_time_unix_nano": 1767160021000000000,
+    "status": {"code": "STATUS_CODE_ERROR", "message": "upstream 503"},
+    "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "get_order",
+      "tool.call_id": "fc-1",
+      "tool.parameters": "{\"order_id\":\"ORD-BAD\"}",
+      "exception.message": "order lookup failed: upstream 503"
+    }
+  },
+  {
+    "trace_id": "trace-refund-fail",
+    "span_id": "f-tool-2",
+    "parent_id": "f-root",
+    "name": "get_order",
+    "start_time_unix_nano": 1767160022000000000,
+    "status": {"code": "STATUS_CODE_ERROR", "message": "upstream 503"},
+    "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "get_order",
+      "tool.call_id": "fc-2",
+      "tool.parameters": "{\"order_id\":\"ORD-BAD\"}",
+      "exception.message": "order lookup failed: upstream 503"
+    }
+  },
+  {
+    "trace_id": "trace-refund-fail",
+    "span_id": "f-tool-3",
+    "parent_id": "f-root",
+    "name": "issue_refund",
+    "start_time_unix_nano": 1767160023000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "issue_refund",
+      "tool.call_id": "fc-3",
+      "tool.parameters": "{\"order_id\":\"ORD-1042\",\"amount\":49.0}",
+      "output.value": "{\"refund_id\":\"rf_a\",\"status\":\"ok\"}"
+    }
+  },
+  {
+    "trace_id": "trace-refund-fail",
+    "span_id": "f-tool-4",
+    "parent_id": "f-root",
+    "name": "issue_refund",
+    "start_time_unix_nano": 1767160024000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "issue_refund",
+      "tool.call_id": "fc-4",
+      "tool.parameters": "{\"order_id\":\"ORD-1042\",\"amount\":49.0}",
+      "output.value": "{\"refund_id\":\"rf_b\",\"status\":\"ok\"}"
+    }
+  },
+  {
+    "trace_id": "trace-refund-fail",
+    "span_id": "f-sub-agent",
+    "parent_id": "f-root",
+    "name": "EscalationSpecialist",
+    "start_time_unix_nano": 1767160025000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "AGENT"
+    }
+  },
+  {
+    "trace_id": "trace-refund-fail",
+    "span_id": "f-tool-5",
+    "parent_id": "f-sub-agent",
+    "name": "transfer_to_human_agent",
+    "start_time_unix_nano": 1767160026000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "transfer_to_human_agent",
+      "tool.call_id": "fc-5",
+      "tool.parameters": "{\"reason\":\"lookup error\"}",
+      "output.value": "{\"ticket_id\":\"ESC-42\"}"
+    }
+  },
+  {
+    "trace_id": "trace-refund-fail",
+    "span_id": "f-llm-1",
+    "parent_id": "f-root",
+    "name": "chat",
+    "start_time_unix_nano": 1767160027000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-4o",
+      "llm.token_count.prompt": 6500,
+      "llm.token_count.completion": 90,
+      "llm.token_count.prompt_details.cache_read": 400,
+      "llm.cost.total": 0.025,
+      "output.value": "I escalated this to a human agent."
+    }
+  }
+]

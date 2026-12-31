@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/asidana/atif-meta/actions"><img alt="CI" src="https://img.shields.io/badge/CI-unittest%20passing-34D399?style=flat-square&labelColor=0F172A"></a>
-  <a href="https://pypi.org/project/atif-meta/"><img alt="PyPI" src="https://img.shields.io/badge/PyPI-atif--meta%20v0.2.1-38BDF8?style=flat-square&labelColor=0F172A"></a>
+  <a href="https://pypi.org/project/atif-meta/"><img alt="PyPI" src="https://img.shields.io/badge/PyPI-atif--meta%20v0.3.0-38BDF8?style=flat-square&labelColor=0F172A"></a>
   <img alt="Python" src="https://img.shields.io/badge/python-3.9%2B-818CF8?style=flat-square&labelColor=0F172A">
   <img alt="Dependencies" src="https://img.shields.io/badge/dependencies-zero-34D399?style=flat-square&labelColor=0F172A">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square&labelColor=0F172A"></a>
@@ -20,6 +20,7 @@
   <a href="#quickstart-10-seconds">Quickstart</a> ·
   <a href="#how-it-works">How It Works</a> ·
   <a href="#the-10-metamorphic-relations">10 Relations</a> ·
+  <a href="#openinference--otlp-offline-converter">OpenInference</a> ·
   <a href="#langgraph-via-nvidia-nemo-relay--atif-v17">LangGraph</a> ·
   <a href="#cx-agent-studio-gecx-offline-converter-experimental">GECX (experimental)</a> ·
   <a href="#for-ai-coding-agents">AI Coding Agents</a> ·
@@ -114,6 +115,31 @@ Every relation is **100% deterministic** (no LLM calls, reproducible in <5 ms):
 
 ---
 
+## OpenInference / OTLP Offline Converter
+
+Already capturing spans from **LangGraph, CrewAI, smolagents, AutoGen, LlamaIndex, Arize Phoenix, or `tracelint`**? Convert local OpenInference / OTLP JSON span exports directly into `ATIF-v2.0` `.atif.jsonl` — **strictly offline, zero dependencies, zero framework version coupling**.
+
+```bash
+# Convert synthetic OpenInference refund demos (see examples/openinference/README.md)
+atif-meta convert openinference examples/openinference/refund_baseline.json --out /tmp/oi_base.atif.jsonl
+atif-meta convert openinference examples/openinference/refund_rephrased_fail.json --out /tmp/oi_fail.atif.jsonl
+
+# Catch skipped verify_identity, double issue_refund, tool errors, retry loop,
+# nested subagent fan-out, escalation, cost spike & cache collapse
+atif-meta check /tmp/oi_base.atif.jsonl /tmp/oi_fail.atif.jsonl \
+  --mutating-tool issue_refund --escalation-tool transfer_to_human_agent \
+  --arg-key order_id --arg-key amount
+
+# Split a multi-trace OTLP {"resourceSpans": [...]} export into one file per trace_id
+atif-meta convert openinference examples/openinference/otlp_multi_trace.json --out-dir /tmp/oi_split
+```
+
+- **Auto-detected formats:** flat span arrays, `{"spans": [...]}`, Phoenix `{"data": [...]}`, OTLP `{"resourceSpans": [...]}`, and NDJSON/JSONL.
+- **Safety rules:** deduplicates `LLM` vs `TOOL` calls strictly by matching `tool_call_id` (so legitimate duplicate side effects are never swallowed); counts nested child `AGENT` spans as subagents; fails loudly with `OpenInferenceSchemaError` on missing `trace_id`, missing `openinference.span.kind`, unnamed `TOOL` spans, or multi-trace `--out` calls.
+- **Synthetic fixture caveat:** Files in [`examples/openinference/`](examples/openinference/) are synthetic demos modeled on the official OpenInference semantic conventions — test against one real export from your tracing backend before gating production CI.
+
+---
+
 ## LangGraph (via NVIDIA NeMo Relay — `ATIF-v1.7`)
 
 No `atif-meta[langgraph]` adapter is needed. **[NVIDIA NeMo Relay](https://pypi.org/project/nemo-relay/)** (`pip install "nemo-relay[langgraph]"`) natively exports LangGraph runs as `ATIF-v1.7` JSON, which `atif-meta` reads directly with zero core dependencies.
@@ -168,11 +194,11 @@ See [`examples/v2_actions_envelope.atif.jsonl`](examples/v2_actions_envelope.ati
 ## GitHub Actions CI Gate
 
 - **Step summary:** [`.github/workflows/atif-meta-ci.yml`](.github/workflows/atif-meta-ci.yml)
-- **Sticky PR comment on pull requests:** [`examples/pr-comment-workflow.yml`](examples/pr-comment-workflow.yml) (runs `uvx atif-meta@0.2.1 suite evals/suite.json --format markdown` and updates a single PR comment table):
+- **Sticky PR comment on pull requests:** [`examples/pr-comment-workflow.yml`](examples/pr-comment-workflow.yml) (runs `uvx atif-meta@0.3.0 suite evals/suite.json --format markdown` and updates a single PR comment table):
 
 ```yaml
 - name: Run metamorphic suite
-  run: uvx atif-meta@0.2.1 suite evals/suite.json --format markdown >> "$GITHUB_STEP_SUMMARY"
+  run: uvx atif-meta@0.3.0 suite evals/suite.json --format markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
 ---
@@ -204,6 +230,7 @@ Also included: [`AGENTS.md`](AGENTS.md), [`llms.txt`](llms.txt), [`SECURITY.md`]
 - [x] 10 deterministic metamorphic relations + Terminal / Markdown / JSON reporters
 - [x] `check`, `noise`, `suite`, and deterministic `mutate` CLI + GitHub Action example
 - [x] PyPI publish (`uvx atif-meta`) via Trusted Publishing
+- [x] Zero-dep offline OpenInference / OTLP JSON converter (`convert openinference`)
 - [x] LangGraph recipe via NVIDIA NeMo Relay (`ATIF-v1.7`) — zero core deps
 - [x] Experimental offline CX Agent Studio (GECX) BigQuery export converter (`convert gecx`)
 - [ ] Publish measured run-to-run noise baselines on real LLM LangGraph traces

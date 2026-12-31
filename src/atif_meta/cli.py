@@ -7,7 +7,12 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .converters import GecxSchemaError, convert_gecx_file
+from .converters import (
+    GecxSchemaError,
+    OpenInferenceSchemaError,
+    convert_gecx_file,
+    convert_openinference_file,
+)
 from .relations import Policy
 from .reporters import format_json, format_markdown, format_terminal
 from .runner import measure_noise, mutate_prompt, run_pair, run_suite
@@ -79,6 +84,17 @@ def main(argv: list[str] | None = None) -> int:
     p_gecx.add_argument("--field-map", help="Optional JSON mapping file overriding top-level/nested GECX field names")
     p_gecx.add_argument("--force", action="store_true", help="Allow overwriting existing output file(s)")
     p_gecx.add_argument("--json", action="store_true", help="Print conversion summary as JSON")
+
+    p_oi = conv_sub.add_parser(
+        "openinference",
+        help="Offline convert OpenInference / OTLP JSON span export (LangGraph, CrewAI, smolagents, AutoGen, Phoenix, tracelint) -> ATIF v2.0 .atif.jsonl.",
+    )
+    p_oi.add_argument("input", help="Local OpenInference/OTLP JSON or NDJSON span file")
+    p_oi.add_argument("--out", help="Output .atif.jsonl file (single trace)")
+    p_oi.add_argument("--out-dir", help="Output directory (writes one .atif.jsonl per trace_id)")
+    p_oi.add_argument("--trace-id", help="Extract a specific trace_id when input has multiple")
+    p_oi.add_argument("--force", action="store_true", help="Allow overwriting existing output file(s)")
+    p_oi.add_argument("--json", action="store_true", help="Print conversion summary as JSON")
 
     args = parser.parse_args(argv)
     if args.command == "check":
@@ -166,6 +182,32 @@ def main(argv: list[str] | None = None) -> int:
             )
             for cid, dest in summary.conversations.items():
                 print(f"  {cid} -> {dest}")
+            for w in summary.warnings:
+                print(f"  WARN: {w}", file=sys.stderr)
+        return 0
+
+    if args.command == "convert" and args.format_src == "openinference":
+        try:
+            summary = convert_openinference_file(
+                args.input,
+                out_path=args.out,
+                out_dir=args.out_dir,
+                trace_id=args.trace_id,
+                force=args.force,
+            )
+        except (OpenInferenceSchemaError, FileExistsError, ValueError) as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        if args.json:
+            print(json.dumps(summary.to_dict(), indent=2))
+        else:
+            print(
+                f"Converted {len(summary.traces)} trace(s) "
+                f"({summary.spans_seen} spans -> {summary.steps_written} ATIF steps, "
+                f"{summary.actions_extracted} actions, {summary.subagents_detected} subagents):"
+            )
+            for tid, dest in summary.traces.items():
+                print(f"  {tid} -> {dest}")
             for w in summary.warnings:
                 print(f"  WARN: {w}", file=sys.stderr)
         return 0

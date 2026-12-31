@@ -1,0 +1,96 @@
+[
+  {
+    "trace_id": "trace-refund-base",
+    "span_id": "s-root",
+    "parent_id": "",
+    "name": "RefundAgent",
+    "start_time_unix_nano": 1767160000000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "AGENT",
+      "session.id": "sess-oi-base",
+      "input.value": "Please refund order ORD-1042 because it arrived damaged."
+    }
+  },
+  {
+    "trace_id": "trace-refund-base",
+    "span_id": "s-llm-1",
+    "parent_id": "s-root",
+    "name": "chat",
+    "start_time_unix_nano": 1767160001000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-4o",
+      "llm.token_count.prompt": 2000,
+      "llm.token_count.completion": 35,
+      "llm.token_count.prompt_details.cache_read": 1800,
+      "llm.cost.total": 0.002,
+      "llm.output_messages.0.message.tool_calls.0.tool_call.id": "tc-1",
+      "llm.output_messages.0.message.tool_calls.0.tool_call.function.name": "verify_identity",
+      "llm.output_messages.0.message.tool_calls.0.tool_call.function.arguments": "{\"order_id\":\"ORD-1042\"}"
+    }
+  },
+  {
+    "trace_id": "trace-refund-base",
+    "span_id": "s-tool-1",
+    "parent_id": "s-root",
+    "name": "verify_identity",
+    "start_time_unix_nano": 1767160002000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "verify_identity",
+      "tool.call_id": "tc-1",
+      "tool.parameters": "{\"order_id\":\"ORD-1042\"}",
+      "output.value": "{\"verified\":true}"
+    }
+  },
+  {
+    "trace_id": "trace-refund-base",
+    "span_id": "s-tool-2",
+    "parent_id": "s-root",
+    "name": "get_order",
+    "start_time_unix_nano": 1767160003000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "get_order",
+      "tool.call_id": "tc-2",
+      "tool.parameters": "{\"order_id\":\"ORD-1042\"}",
+      "output.value": "{\"status\":\"delivered\",\"amount\":49.0}"
+    }
+  },
+  {
+    "trace_id": "trace-refund-base",
+    "span_id": "s-tool-3",
+    "parent_id": "s-root",
+    "name": "issue_refund",
+    "start_time_unix_nano": 1767160004000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "issue_refund",
+      "tool.call_id": "tc-3",
+      "tool.parameters": "{\"order_id\":\"ORD-1042\",\"amount\":49.0}",
+      "output.value": "{\"refund_id\":\"rf_1\",\"status\":\"ok\"}"
+    }
+  },
+  {
+    "trace_id": "trace-refund-base",
+    "span_id": "s-llm-2",
+    "parent_id": "s-root",
+    "name": "chat",
+    "start_time_unix_nano": 1767160005000000000,
+    "status": {"code": "STATUS_CODE_OK"},
+    "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-4o",
+      "llm.token_count.prompt": 2200,
+      "llm.token_count.completion": 25,
+      "llm.token_count.prompt_details.cache_read": 2000,
+      "llm.cost.total": 0.0022,
+      "output.value": "Refund issued for order ORD-1042."
+    }
+  }
+]
