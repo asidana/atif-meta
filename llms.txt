@@ -19,9 +19,9 @@
 - `atif-meta`: pair-wise / multi-run metamorphic testing across ATIF v2.0 & v1.x trajectories
 
 ## Key Commands
-- `uvx atif-meta@0.3.0 convert openinference trace.json --out trajectory.atif.jsonl`
-- `uvx atif-meta@0.3.0 convert gecx export.jsonl --out trajectory.atif.jsonl` *(experimental)*
-- `uvx atif-meta@0.3.0 check source.atif.jsonl followup.atif.jsonl --arg-key order_id --escalation-tool transfer_to_human_agent`
-- `uvx atif-meta@0.3.0 noise run1.atif.jsonl run2.atif.jsonl --write-policy policy.json`
-- `uvx atif-meta@0.3.0 suite suite.json --format markdown`
-- `uvx atif-meta@0.3.0 mutate "Your prompt" --json`
+- `uvx atif-meta@0.4.0 convert openinference trace.json --out trajectory.atif.jsonl`
+- `uvx atif-meta@0.4.0 convert gecx export.jsonl --out trajectory.atif.jsonl` *(experimental)*
+- `uvx atif-meta@0.4.0 check source.atif.jsonl followup.atif.jsonl --arg-key order_id --escalation-tool transfer_to_human_agent`
+- `uvx atif-meta@0.4.0 noise run1.atif.jsonl run2.atif.jsonl --write-policy policy.json`
+- `uvx atif-meta@0.4.0 suite suite.json --format markdown`
+- `uvx atif-meta@0.4.0 mutate "Your prompt" --json`

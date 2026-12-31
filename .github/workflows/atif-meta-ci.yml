@@ -29,6 +29,40 @@ jobs:
             exit 1
           fi
           echo "Regression caught as expected (exit 1)."
+      - name: Smoke-test bad input rejection (expect exit 2)
+        run: |
+          touch /tmp/empty.atif.jsonl
+          echo '{"hello":1}' > /tmp/unrelated.json
+          echo 'not json' > /tmp/bad.txt
+          for f in /tmp/empty.atif.jsonl /tmp/unrelated.json /tmp/bad.txt; do
+            rc=0
+            atif-meta check "$f" "$f" || rc=$?
+            if [ "$rc" -ne 2 ]; then
+              echo "Expected exit 2 for $f, got $rc"
+              exit 1
+            fi
+          done
+          echo "Bad inputs rejected cleanly (exit 2)."
       - name: Write suite summary
         run: |
           atif-meta suite examples/suite.json --format markdown >> "$GITHUB_STEP_SUMMARY" || true
+
+  validate-atif-v2:
+    name: Validate ATIF v2.0 conformance (dev-only)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install atif-meta and official ATIF 2.0 validator
+        run: pip install . "atif[cli]==2.0.0"
+      - name: Validate bundled examples and converter outputs
+        run: |
+          atif-meta convert openinference examples/openinference/refund_baseline.json --out /tmp/oi_base.atif.jsonl --force
+          atif-meta convert openinference examples/openinference/refund_rephrased_fail.json --out /tmp/oi_fail.atif.jsonl --force
+          atif-meta convert gecx examples/gecx/refund_baseline_bq.jsonl --out /tmp/gecx_base.atif.jsonl --force
+          atif-meta convert gecx examples/gecx/refund_rephrased_fail_bq.jsonl --out /tmp/gecx_fail.atif.jsonl --force
+          for f in examples/*.atif.jsonl /tmp/oi_base.atif.jsonl /tmp/oi_fail.atif.jsonl /tmp/gecx_base.atif.jsonl /tmp/gecx_fail.atif.jsonl; do
+            atif validate "$f"
+          done

@@ -13,6 +13,7 @@ from .converters import (
     convert_gecx_file,
     convert_openinference_file,
 )
+from .parser import TrajectoryParseError
 from .relations import Policy
 from .reporters import format_json, format_markdown, format_terminal
 from .runner import measure_noise, mutate_prompt, run_pair, run_suite
@@ -98,7 +99,11 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.command == "check":
-        pol = Policy.from_dict(json.loads(Path(args.policy).read_text(encoding="utf-8"))) if args.policy else Policy()
+        try:
+            pol = Policy.from_dict(json.loads(Path(args.policy).read_text(encoding="utf-8"))) if args.policy else Policy()
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            print(f"Error: invalid --policy file: {exc}", file=sys.stderr)
+            return 2
         if args.mutating_tool:
             pol.mutating_tools = args.mutating_tool
         if args.escalation_tool:
@@ -117,7 +122,11 @@ def main(argv: list[str] | None = None) -> int:
             pol.check_sequence = False
         if args.strict_sequence:
             pol.strict_sequence = True
-        rep = run_pair(args.source, args.followup, pol, name=args.name)
+        try:
+            rep = run_pair(args.source, args.followup, pol, name=args.name)
+        except (TrajectoryParseError, OSError, json.JSONDecodeError, ValueError) as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
         return _emit([rep], args.format, args.no_color)
 
     if args.command == "noise":
@@ -129,7 +138,11 @@ def main(argv: list[str] | None = None) -> int:
             escalation_tools=args.escalation_tool,
             arg_keys=args.arg_key,
         )
-        res = measure_noise(args.runs, pol)
+        try:
+            res = measure_noise(args.runs, pol)
+        except (TrajectoryParseError, OSError, json.JSONDecodeError, ValueError) as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
         if args.write_policy:
             out_p = Path(args.write_policy)
             if out_p.exists() and not args.force:
@@ -147,7 +160,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "suite":
-        reports = run_suite(args.manifest)
+        try:
+            reports = run_suite(args.manifest)
+        except (TrajectoryParseError, KeyError, OSError, json.JSONDecodeError, ValueError) as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
         return _emit(reports, args.format, args.no_color)
 
     if args.command == "mutate":

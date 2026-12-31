@@ -215,18 +215,29 @@ def _extract_actions(raw_calls: Any, fmap: dict[str, str], row_idx: int, turn_id
         status_raw = _pick(tc, fmap["tool_status"], _TOOL_STATUS_CANDIDATES)
         error_raw = _pick(tc, fmap["tool_error"], _TOOL_ERROR_CANDIDATES)
         status = str(status_raw).lower() if status_raw is not None else ("error" if error_raw else "ok")
+        is_err = bool(error_raw or tc.get("is_error") or status in {"error", "failed", "failure"})
         action: dict[str, Any] = {
             "action_id": str(call_id),
-            "function_name": name,
-            "executor": "gecx-tool",
+            "type": "tool",
+            "executor": "external",
+            "name": name,
             "arguments": _extract_tool_args(raw_args, row_idx),
-            "status": status,
+            "errored": is_err,
         }
         if output is not None:
-            action["output"] = output
-        if error_raw or tc.get("is_error") or status in {"error", "failed", "failure"}:
-            action["is_error"] = True
-            action["error"] = error_raw if error_raw is not None else {"message": str(output or status)[:160]}
+            out_text = output if isinstance(output, str) else json.dumps(output, ensure_ascii=False)
+            action["output"] = [{"type": "text", "text": out_text}]
+        if is_err:
+            if isinstance(error_raw, dict):
+                err_msg = str(error_raw.get("message") or error_raw.get("code") or json.dumps(error_raw, ensure_ascii=False))
+                err_obj: dict[str, Any] = {"message": err_msg[:500]}
+                if error_raw.get("code") is not None:
+                    err_obj["code"] = str(error_raw["code"])
+                action["error"] = err_obj
+            elif error_raw is not None:
+                action["error"] = {"message": str(error_raw)[:500]}
+            else:
+                action["error"] = {"message": str(output or status)[:500]}
         actions.append(action)
     return actions
 
@@ -317,9 +328,9 @@ def _extract_spans_and_metrics(row: dict[str, Any], fmap: dict[str, str], row_id
     metrics: dict[str, Any] = {}
     if saw_metric:
         metrics = {
-            "prompt_tokens": prompt_tokens,
-            "completion_tokens": completion_tokens,
-            "cached_tokens": cached_tokens,
+            "input_tokens": prompt_tokens,
+            "output_tokens": completion_tokens,
+            "cache_read_tokens": cached_tokens,
             "cost_usd": round(cost_usd, 6),
         }
     return len(items), metrics
@@ -363,12 +374,15 @@ def _convert_group(
     first = sorted_rows[0][2]
     create_time = str(first.get(fmap["timestamp"]) or "")
     session_meta: dict[str, Any] = {}
+    session_ext: dict[str, Any] = {}
     if first.get(fmap["project_id"]):
-        session_meta["project_id"] = str(first[fmap["project_id"]])
+        session_ext["project_id"] = str(first[fmap["project_id"]])
     if first.get(fmap["location"]):
-        session_meta["location"] = str(first[fmap["location"]])
+        session_ext["location"] = str(first[fmap["location"]])
     if create_time:
         session_meta["start_time"] = create_time
+    if session_ext:
+        session_meta["extensions"] = {"com.google.cloud.cx-agent-studio": session_ext}
 
     records: list[dict[str, Any]] = [
         {
@@ -376,9 +390,13 @@ def _convert_group(
             "meta": {
                 "schema_version": "ATIF-v2.0",
                 "document_type": "trajectories",
-                "source_format": "gecx-bq-export",
-                "converter": f"atif-meta/{__version__}",
                 **({"create_time": create_time} if create_time else {}),
+                "extensions": {
+                    "io.github.asidana.atif-meta": {
+                        "source_format": "gecx-bq-export",
+                        "converter": f"atif-meta/{__version__}",
+                    }
+                },
             },
         },
         {
@@ -388,8 +406,12 @@ def _convert_group(
         },
         {
             "type": "trajectory",
+            "session_id": cid,
             "trajectory_id": "traj-main",
-            "agent": {"name": "gecx-agent", "source": "cx-agent-studio-bq-export"},
+            "trajectory": {
+                "agent": {"name": "gecx-agent"},
+                "extensions": {"com.google.cloud.cx-agent-studio": {"source": "cx-agent-studio-bq-export"}},
+            },
         },
     ]
 
@@ -413,11 +435,11 @@ def _convert_group(
         user_msgs = [t for role, t in msgs if role == "user"]
         agent_msgs = [t for role, t in msgs if role == "agent"]
 
-        extra: dict[str, Any] = {"gecx_turn_index": turn_idx}
+        ext: dict[str, Any] = {"com.google.cloud.cx-agent-studio": {"turn_index": turn_idx}}
         if variables is not None:
-            extra["variables"] = variables
+            ext["com.google.cloud.cx-agent-studio"]["variables"] = variables
         if spans_count:
-            extra["gecx_spans_count"] = spans_count
+            ext["com.google.cloud.cx-agent-studio"]["spans_count"] = spans_count
 
         # Emit user message step(s) first, then agent step carrying actions/metrics
         for u_text in user_msgs:
@@ -425,40 +447,41 @@ def _convert_group(
             step_obj: dict[str, Any] = {
                 "step_id": step_id,
                 "source": "user",
-                "message": u_text,
-                "extra": {"gecx_turn_index": turn_idx},
+                "content": [{"type": "text", "text": u_text}],
+                "extensions": {"com.google.cloud.cx-agent-studio": {"turn_index": turn_idx}},
             }
             if ts:
-                step_obj["timestamp"] = str(ts)
-            records.append({"type": "step", "trajectory_id": "traj-main", "step": step_obj})
+                step_obj["start_time"] = str(ts)
+            records.append({"type": "step", "session_id": cid, "trajectory_id": "traj-main", "step": step_obj})
 
         if agent_msgs or actions or metrics or (not user_msgs and variables is not None):
             step_id += 1
             agent_step: dict[str, Any] = {
                 "step_id": step_id,
                 "source": "agent",
-                "message": "\n".join(agent_msgs),
-                "extra": extra,
+                "extensions": ext,
             }
+            if agent_msgs:
+                agent_step["content"] = [{"type": "text", "text": "\n".join(agent_msgs)}]
             if ts:
-                agent_step["timestamp"] = str(ts)
+                agent_step["start_time"] = str(ts)
             if actions:
                 agent_step["actions"] = actions
             if metrics:
                 agent_step["metrics"] = metrics
-            records.append({"type": "step", "trajectory_id": "traj-main", "step": agent_step})
+            records.append({"type": "step", "session_id": cid, "trajectory_id": "traj-main", "step": agent_step})
         elif not user_msgs:
             # Empty payload turn with timestamp/spans only — keep trace continuity
             step_id += 1
             records.append({
                 "type": "step",
+                "session_id": cid,
                 "trajectory_id": "traj-main",
                 "step": {
                     "step_id": step_id,
                     "source": "agent",
-                    "message": "",
-                    "extra": extra,
-                    **({"timestamp": str(ts)} if ts else {}),
+                    "extensions": ext,
+                    **({"start_time": str(ts)} if ts else {}),
                 },
             })
 

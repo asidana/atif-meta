@@ -5,14 +5,14 @@
 # atif-meta — Metamorphic & Regression Testing for AI Agent Trajectories (ATIF)
 
 <p align="center">
-  <a href="https://github.com/asidana/atif-meta/actions"><img alt="CI" src="https://img.shields.io/badge/CI-unittest%20passing-34D399?style=flat-square&labelColor=0F172A"></a>
-  <a href="https://pypi.org/project/atif-meta/"><img alt="PyPI" src="https://img.shields.io/badge/PyPI-atif--meta%20v0.3.0-38BDF8?style=flat-square&labelColor=0F172A"></a>
-  <img alt="Python" src="https://img.shields.io/badge/python-3.9%2B-818CF8?style=flat-square&labelColor=0F172A">
+  <a href="https://github.com/asidana/atif-meta/actions/workflows/atif-meta-ci.yml"><img alt="CI" src="https://github.com/asidana/atif-meta/actions/workflows/atif-meta-ci.yml/badge.svg"></a>
+  <a href="https://pypi.org/project/atif-meta/"><img alt="PyPI" src="https://img.shields.io/pypi/v/atif-meta?style=flat-square&labelColor=0F172A"></a>
+  <img alt="Python" src="https://img.shields.io/pypi/pyversions/atif-meta?style=flat-square&labelColor=0F172A">
   <img alt="Dependencies" src="https://img.shields.io/badge/dependencies-zero-34D399?style=flat-square&labelColor=0F172A">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-F59E0B?style=flat-square&labelColor=0F172A"></a>
 </p>
 
-**`atif-meta`** is a zero-dependency Python CLI for **AI agent regression testing and metamorphic testing of AI agent trajectories** using Harbor's **[Agent Trajectory Interchange Format (ATIF)](https://docs.harborframework.com/agents/atif)** (`ATIF-v2.0` `.atif.jsonl` / `.atif-e.jsonl` and `ATIF-v1.x`, tested on `ATIF-v1.7` from LangGraph via NeMo Relay and `ATIF-v1.8`), plus an experimental offline **CX Agent Studio (GECX) BigQuery export converter**. It compares a baseline trajectory against a transformed follow-up run using **10 deterministic metamorphic relations** — catching silent double refunds, retry loops, unexpected human escalations, extra subagent spawns, and prefix-cache collapse with **no golden answers and no LLM judge**.
+**`atif-meta`** is a zero-dependency Python CLI for **AI agent regression testing and metamorphic testing of AI agent trajectories** using Harbor's **[Agent Trajectory Interchange Format (ATIF v2.0)](https://atif.harborframework.com)** (`.atif.jsonl` / `.atif-e.jsonl`, validated against `harbor-framework/atif` `2.0.0`) and `ATIF-v1.x` (tested on `ATIF-v1.7` from LangGraph via NeMo Relay and `ATIF-v1.8`), plus offline **OpenInference / OTLP** and experimental **CX Agent Studio (GECX)** converters. It compares a baseline trajectory against a transformed follow-up run using **10 deterministic metamorphic relations** — catching silent double refunds, retry loops, unexpected human escalations, extra subagent spawns, and prefix-cache collapse with **no golden answers and no LLM judge**.
 
 > 📖 **Architecture & design write-up:** [Why We Built atif-meta — Zero-Oracle Metamorphic Testing for ATIF v2.0 Agents (CX Harness)](https://cxharness.site/blog/atif-meta-zero-oracle-testing/)
 
@@ -45,7 +45,7 @@ Traditional evals break on multi-step autonomous agents because of the **oracle 
 
 ## Where It Fits in the ATIF v2.0 Ecosystem
 
-**ATIF v2.0** (Agent Trajectory Interchange Format, Harbor + Google) standardizes agent logs across **Claude Code, Codex CLI, Cursor, Antigravity, Harbor, and fast-agent**. `atif-meta` fills the missing pair-wise testing layer:
+**ATIF v2.0** ([atif.harborframework.com](https://atif.harborframework.com), announced December 18, 2026) targets a shared open format for AI agent trajectories alongside existing `ATIF-v1.x` tooling. `atif-meta` fills the missing pair-wise testing layer:
 
 | Package | Role |
 |---|---|
@@ -68,19 +68,16 @@ Traditional evals break on multi-step autonomous agents because of the **oracle 
 ## Quickstart (10 seconds)
 
 ```bash
-# Run without installing once published to PyPI:
-uvx atif-meta check examples/source_refund.atif.jsonl examples/followup_refund_fail.atif.jsonl \
-  --mutating-tool issue_refund --arg-key order_id --arg-key amount
-
-# Or install locally from source:
-pip install -e .
+# Clone the repo for the sample fixtures (not bundled in the PyPI wheel), then run via uvx:
+git clone https://github.com/asidana/atif-meta.git
+cd atif-meta
 
 # 1. Passing pair (polite rephrase — 10/10 invariants hold)
-atif-meta check examples/source_refund.atif.jsonl examples/followup_refund_pass.atif.jsonl \
+uvx atif-meta@0.4.0 check examples/source_refund.atif.jsonl examples/followup_refund_pass.atif.jsonl \
   --mutating-tool issue_refund --arg-key order_id --arg-key amount
 
 # 2. Failing pair (distractor note — catches double-refund, retry loop, error, 7.55x cost, cache drop)
-atif-meta check examples/source_refund.atif.jsonl examples/followup_refund_fail.atif.jsonl \
+uvx atif-meta@0.4.0 check examples/source_refund.atif.jsonl examples/followup_refund_fail.atif.jsonl \
   --mutating-tool issue_refund --arg-key order_id --arg-key amount
 
 # 3. Measure run-to-run noise on identical runs & calibrate thresholds
@@ -183,7 +180,7 @@ atif-meta check /tmp/base.atif.jsonl /tmp/fail.atif.jsonl \
 
 ## Supported Formats
 
-- **ATIF v2.0 `.atif.jsonl`** ([Harbor ATIF spec](https://docs.harborframework.com/agents/atif)) — full `AtifRecord` envelope (`meta`, `session`, `trajectory`, `step`), colocated **`Step.actions[]`**, `Action.canonical`, and **`subagent_trajectory_ref`**.
+- **ATIF v2.0 `.atif.jsonl`** ([atif.harborframework.com](https://atif.harborframework.com)) — validated with `harbor-framework/atif` `2.0.0` in CI (`meta`, `session`, `trajectory`, `step`, `Step.actions[]`, `Action.canonical`, `child_trajectory_ids`, `StepMetrics`).
 - **ATIF v2.0 `.atif-e.jsonl`** — append-only streaming `event` / `tool_call` / `model_call` fallback.
 - **ATIF v1.x (tested on `ATIF-v1.8`)** — single-JSON trajectories (`schema_version`, `steps`, `tool_calls[]`, `observation.results[]`).
 
@@ -194,11 +191,11 @@ See [`examples/v2_actions_envelope.atif.jsonl`](examples/v2_actions_envelope.ati
 ## GitHub Actions CI Gate
 
 - **Step summary:** [`.github/workflows/atif-meta-ci.yml`](.github/workflows/atif-meta-ci.yml)
-- **Sticky PR comment on pull requests:** [`examples/pr-comment-workflow.yml`](examples/pr-comment-workflow.yml) (runs `uvx atif-meta@0.3.0 suite evals/suite.json --format markdown` and updates a single PR comment table):
+- **Sticky PR comment on pull requests:** [`examples/pr-comment-workflow.yml`](examples/pr-comment-workflow.yml) (runs `uvx atif-meta@0.4.0 suite evals/suite.json --format markdown` and updates a single PR comment table):
 
 ```yaml
 - name: Run metamorphic suite
-  run: uvx atif-meta@0.3.0 suite evals/suite.json --format markdown >> "$GITHUB_STEP_SUMMARY"
+  run: uvx atif-meta@0.4.0 suite evals/suite.json --format markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
 ---

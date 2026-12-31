@@ -115,6 +115,7 @@ def measure_noise(paths: list[str | Path], policy: Policy | None = None) -> dict
     }
     calibrated = Policy(
         mutating_tools=list(pol.mutating_tools),
+        escalation_tools=list(pol.escalation_tools),
         arg_keys=list(pol.arg_keys),
         max_step_ratio=max(pol.max_step_ratio, round(max_step_ratio * 1.15, 2)),
         max_cost_ratio=max(pol.max_cost_ratio, round(max_cost_ratio * 1.15, 2)),

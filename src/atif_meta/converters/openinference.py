@@ -543,22 +543,55 @@ def _convert_trace(
             session_id = str(sp.attrs["session.id"])
             break
 
+    root_agent_name = "openinference-agent"
+    for sp in ordered:
+        if sp.span_kind == "AGENT" and not _has_agent_ancestor(sp, by_id) and sp.name:
+            root_agent_name = sp.name
+            break
+
+    child_traj_ids = [
+        f"subagent:{sp.span_id}"
+        for sp in ordered
+        if sp.span_kind == "AGENT" and _has_agent_ancestor(sp, by_id)
+    ]
+    create_time = ordered[0].timestamp if ordered and ordered[0].timestamp else ""
+    traj_body: dict[str, Any] = {
+        "agent": {"name": root_agent_name},
+        "extensions": {"ai.openinference": {"trace_id": trace_id}},
+    }
+    if child_traj_ids:
+        traj_body["child_trajectory_ids"] = child_traj_ids
+    if create_time:
+        traj_body["start_time"] = create_time
+
     records: list[dict[str, Any]] = [
         {
             "type": "meta",
             "meta": {
                 "schema_version": "ATIF-v2.0",
                 "document_type": "trajectories",
-                "source_format": "openinference",
-                "converter": f"atif-meta/{__version__}",
-                "trace_id": trace_id,
-                "session_id": session_id,
+                **({"create_time": create_time} if create_time else {}),
+                "extensions": {
+                    "io.github.asidana.atif-meta": {
+                        "source_format": "openinference",
+                        "converter": f"atif-meta/{__version__}",
+                    }
+                },
+            },
+        },
+        {
+            "type": "session",
+            "session_id": session_id,
+            "session": {
+                **({"start_time": create_time} if create_time else {}),
+                "extensions": {"ai.openinference": {"trace_id": trace_id}},
             },
         },
         {
             "type": "trajectory",
+            "session_id": session_id,
             "trajectory_id": "traj-main",
-            "trajectory": {"trajectory_id": "traj-main", "session_id": session_id},
+            "trajectory": traj_body,
         },
     ]
 
@@ -573,61 +606,70 @@ def _convert_trace(
         user_step: dict[str, Any] = {
             "step_id": step_id,
             "source": "user",
-            "message": user_prompt,
+            "content": [{"type": "text", "text": user_prompt}],
         }
         if ordered[0].timestamp:
-            user_step["timestamp"] = ordered[0].timestamp
-        records.append({"type": "step", "trajectory_id": "traj-main", "step": user_step})
+            user_step["start_time"] = ordered[0].timestamp
+        records.append({"type": "step", "session_id": session_id, "trajectory_id": "traj-main", "step": user_step})
 
     for sp in ordered:
         if sp.span_kind == "AGENT" and _has_agent_ancestor(sp, by_id):
             subagents_detected += 1
             step_id += 1
+            sub_action: dict[str, Any] = {
+                "action_id": sp.span_id,
+                "type": "tool",
+                "executor": "external",
+                "name": sp.name or "subagent",
+                "errored": sp.is_error,
+                "canonical": {
+                    "type": "subagent",
+                    "subagent": {
+                        "trajectory_id": f"subagent:{sp.span_id}",
+                        "agent_name": sp.name or "subagent",
+                    },
+                },
+            }
+            if sp.is_error:
+                sub_action["error"] = {"message": sp.error_message}
             sub_step: dict[str, Any] = {
                 "step_id": step_id,
                 "source": "agent",
-                "message": sp.name or "subagent",
-                "subagent_trajectory_ref": [f"subagent:{sp.span_id}"],
-                "extra": {"openinference_span_id": sp.span_id, "openinference_span_kind": "AGENT"},
+                "content": [{"type": "text", "text": sp.name or "subagent"}],
+                "actions": [sub_action],
+                "extensions": {"ai.openinference": {"span_id": sp.span_id, "span_kind": "AGENT"}},
             }
             if sp.timestamp:
-                sub_step["timestamp"] = sp.timestamp
-            if sp.is_error:
-                sub_step["actions"] = [
-                    {
-                        "action_id": sp.span_id,
-                        "function_name": sp.name or "subagent",
-                        "status": "error",
-                        "error": {"message": sp.error_message},
-                    }
-                ]
-            records.append({"type": "step", "trajectory_id": "traj-main", "step": sub_step})
+                sub_step["start_time"] = sp.timestamp
+            records.append({"type": "step", "session_id": session_id, "trajectory_id": "traj-main", "step": sub_step})
             continue
 
         if sp.span_kind == "TOOL":
             info = tool_spans_by_id[sp.span_id]
             action: dict[str, Any] = {
                 "action_id": info["action_id"],
-                "function_name": info["name"],
+                "type": "tool",
+                "executor": "external",
+                "name": info["name"],
                 "arguments": info["arguments"],
-                "status": "error" if sp.is_error else "ok",
+                "errored": sp.is_error,
             }
             if sp.is_error:
                 action["error"] = {"message": sp.error_message}
             out_val = sp.attrs.get("output.value")
             if out_val is not None:
-                action["output"] = str(out_val)
+                action["output"] = [{"type": "text", "text": str(out_val)}]
             step_id += 1
             actions_extracted += 1
             t_step: dict[str, Any] = {
                 "step_id": step_id,
                 "source": "agent",
                 "actions": [action],
-                "extra": {"openinference_span_id": sp.span_id, "openinference_span_kind": "TOOL"},
+                "extensions": {"ai.openinference": {"span_id": sp.span_id, "span_kind": "TOOL"}},
             }
             if sp.timestamp:
-                t_step["timestamp"] = sp.timestamp
-            records.append({"type": "step", "trajectory_id": "traj-main", "step": t_step})
+                t_step["start_time"] = sp.timestamp
+            records.append({"type": "step", "session_id": session_id, "trajectory_id": "traj-main", "step": t_step})
             continue
 
         if sp.span_kind == "LLM":
@@ -639,9 +681,11 @@ def _convert_trace(
                 unexecuted_calls.append(
                     {
                         "action_id": cid or f"{sp.span_id}_tc_{idx_tc}",
-                        "function_name": tc["name"],
+                        "type": "tool",
+                        "executor": "external",
+                        "name": tc["name"],
                         "arguments": tc.get("arguments") or {},
-                        "status": "error" if sp.is_error else "ok",
+                        "errored": sp.is_error,
                         **({"error": {"message": sp.error_message}} if sp.is_error else {}),
                     }
                 )
@@ -664,11 +708,11 @@ def _convert_trace(
                 if cost_p is not None or cost_c is not None:
                     cost_total = (cost_p or 0.0) + (cost_c or 0.0)
             if p_tok is not None:
-                metrics["prompt_tokens"] = p_tok
+                metrics["input_tokens"] = p_tok
             if c_tok is not None:
-                metrics["completion_tokens"] = c_tok
+                metrics["output_tokens"] = c_tok
             if cached_tok is not None:
-                metrics["cached_tokens"] = cached_tok
+                metrics["cache_read_tokens"] = cached_tok
             if cost_total is not None:
                 metrics["cost_usd"] = round(cost_total, 8)
             if metrics:
@@ -680,27 +724,21 @@ def _convert_trace(
             l_step: dict[str, Any] = {
                 "step_id": step_id,
                 "source": "agent",
-                "message": msg_text,
-                "extra": {"openinference_span_id": sp.span_id, "openinference_span_kind": "LLM"},
+                "extensions": {"ai.openinference": {"span_id": sp.span_id, "span_kind": "LLM"}},
             }
+            if msg_text:
+                l_step["content"] = [{"type": "text", "text": msg_text}]
             if sp.timestamp:
-                l_step["timestamp"] = sp.timestamp
+                l_step["start_time"] = sp.timestamp
             if model_name:
-                l_step["model_name"] = model_name
+                l_step["model"] = {"name": model_name}
             if unexecuted_calls:
                 l_step["actions"] = unexecuted_calls
             elif sp.is_error:
-                l_step["actions"] = [
-                    {
-                        "action_id": sp.span_id,
-                        "function_name": sp.name or "llm_call",
-                        "status": "error",
-                        "error": {"message": sp.error_message},
-                    }
-                ]
+                l_step["error"] = {"message": sp.error_message}
             if metrics:
                 l_step["metrics"] = metrics
-            records.append({"type": "step", "trajectory_id": "traj-main", "step": l_step})
+            records.append({"type": "step", "session_id": session_id, "trajectory_id": "traj-main", "step": l_step})
 
     if actions_extracted == 0:
         warnings.append(f"Trace {trace_id}: no TOOL spans or tool calls found.")

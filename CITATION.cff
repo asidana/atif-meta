@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+title: "atif-meta: Metamorphic & Regression Testing for AI Agent Trajectories"
+message: "If you use atif-meta in research, benchmarks, or engineering evaluations, please cite it using this metadata."
+type: software
+authors:
+  - given-names: Ashutosh
+    family-names: Sidana
+repository-code: "https://github.com/asidana/atif-meta"
+url: "https://pypi.org/project/atif-meta/"
+license: MIT
+version: "0.4.0"
+date-released: "2026-12-31"
+keywords:
+  - ai-agents
+  - agent-trajectory
+  - agent-evaluation
+  - metamorphic-testing
+  - regression-testing
+  - atif
+  - openinference
